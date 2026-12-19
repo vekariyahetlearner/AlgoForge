@@ -1,0 +1,316 @@
+package com.algoforge.dsa
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.net.Uri
+import android.graphics.BitmapFactory
+import android.widget.Toast
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal fun Context.external(url: String) {
+    if (!url.startsWith("https://")) return
+    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    catch (_: ActivityNotFoundException) { Toast.makeText(this,"No browser available",Toast.LENGTH_SHORT).show() }
+}
+
+internal data class Chapter(val name: String,val start: Int,val end: Int)
+
+internal fun chapters(blocks: List<Block>): List<Chapter> {
+    val heads = blocks.indices.filter { blocks[it].type=="section" }
+    val starts = (listOf(0) + heads).distinct()
+    return starts.mapIndexed { i,start ->
+        val name = if (blocks[start].type=="section") blocks[start].text else "Overview"
+        Chapter(name,start,starts.getOrElse(i+1) { blocks.size })
+    }
+}
+
+@Composable internal fun Reader(vm: AlgoViewModel, nav: NavHostController, playerBounds: DpSize, lesson: Reading, openAt: Int? = null) {
+    val blocks = lessonBlocks(lesson.id) ?: return Loading()
+    val chapters = remember(blocks) { chapters(blocks) }
+    val context = LocalContext.current
+    val initial = remember { (openAt ?: (vm.position(lesson)-1)).coerceIn(0,blocks.lastIndex) }
+    var section by rememberSaveable { mutableIntStateOf(chapters.indexOfLast { it.start<=initial }) }
+    var anchor by rememberSaveable { mutableIntStateOf(initial) }
+    var contents by rememberSaveable { mutableStateOf(false) }
+    val chapter = chapters[section]
+    val scope = rememberCoroutineScope()
+    val topic = vm.course.topics.first { it.name==lesson.topic }
+    val next = topic.lessons.getOrNull(topic.lessons.indexOf(lesson)+1)
+    LaunchedEffect(lesson.id) { vm.opened("article/${lesson.id}") }
+    val list = rememberSaveable(section, saver=LazyListState.Saver) {
+        LazyListState((anchor-chapter.start).coerceAtLeast(0))
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { list.firstVisibleItemIndex }.collect {
+            vm.rememberPosition(lesson.id,1+minOf(chapter.end-1,chapter.start+it))
+        }
+    }
+    fun jump(index: Int) {
+        val target = chapters.indexOfLast { it.start<=index }
+        anchor=index
+        if (target==section) scope.launch { list.scrollToItem(index-chapter.start) }
+        else section=target
+        contents=false
+    }
+    var activeDeck by remember { mutableStateOf<String?>(null) }
+    if (contents) ChapterMenu(chapters,blocks,section,{ contents=false },::jump)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            RoundAction(Icons.Outlined.ArrowBack,"Back") { nav.popBackStack() }
+            Column(Modifier.weight(1f).clickable { contents=true }.padding(horizontal=8.dp)) {
+                Label("Lesson ${vm.course.lessons.indexOf(lesson)+1}   /   ${section+1} of ${chapters.size}")
+                Text(lesson.title,fontSize=15.sp,lineHeight=20.sp,color=Ink,
+                    fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+            RoundAction(Icons.Outlined.FormatListBulleted,"Search contents",Yellow) { contents=true }
+        }
+        Box(Modifier.padding(horizontal=18.dp).fillMaxWidth().height(10.dp).plate(Paper,8)) {
+            LinearProgressIndicator(progress={
+                val bottom=list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                minOf(chapter.end, chapter.start+bottom+1).toFloat()/blocks.size
+            },modifier=Modifier.fillMaxSize(),color=Mint,trackColor=Paper,drawStopIndicator={})
+        }
+        val visible=blocks.subList(chapter.start,chapter.end)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f),list,
+            contentPadding=PaddingValues(18.dp,18.dp,18.dp,28.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
+            itemsIndexed(visible,key={ i,_ -> chapter.start+i },contentType={ _,b -> b.type }) { i,b ->
+                if (i==0) {
+                    val words = remember(visible) { visible.sumOf { it.text.count { c -> c==' ' } } }
+                    val demos=visible.count { it.type=="deck" }
+                    val estimate = "${maxOf(1,(words+199)/200)} min read"
+                    Column(Modifier.fillMaxWidth().plate(Mint,18,4).padding(16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Label(if (demos>0) "$estimate   •   $demos demo"+if (demos==1) "" else "s" else estimate)
+                        Title(if (chapter.start==0 && b.type!="section") lesson.title else chapter.name,23)
+                    }
+                    if (b.type!="section") Spacer(Modifier.height(15.dp))
+                }
+                when (b.type) {
+                    "section" -> Unit
+                    "deck" -> Deck(b, playerBounds, !contents && activeDeck==b.label) { activeDeck=it }
+                    "link" -> StudyLink(vm.course.title(b.text) ?: b.label,"",
+                        if (b.text.startsWith("article/")) Icons.Outlined.MenuBook else Icons.Outlined.Code) {
+                        if (b.text.startsWith("https:")) context.external(b.text) else nav.navigate(b.text)
+                    }
+                    else -> StudyBlock(b)
+                }
+            }
+            if (section==chapters.lastIndex) item {
+                if (topic.problems.isNotEmpty()) StudyLink("Practice ${topic.name}","${topic.problems.size} problems",
+                    Icons.Outlined.Code) { nav.topic(vm,topic.name) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical=9.dp,horizontal=16.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            if (section>0) RoundAction(Icons.Outlined.ChevronLeft,"Previous section") { jump(chapters[section-1].start) }
+            val following=chapters.getOrNull(section+1)
+            Row(Modifier.weight(1f).plate(Yellow,16,4).clickable {
+                when {
+                    following!=null -> jump(following.start)
+                    next!=null -> nav.navigate("article/${next.id}") { popUpTo(nav.currentDestination!!.id) { inclusive=true } }
+                    else -> nav.topic(vm,topic.name)
+                }
+            }.heightIn(min=52.dp).padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Label(when { following!=null -> "Next section"; next!=null -> "Next lesson"; else -> "Finish lesson" })
+                    Text(following?.name ?: next?.title ?: topic.name,fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold,
+                        color=Ink,maxLines=1,overflow=TextOverflow.Ellipsis)
+                }
+                Icon(Icons.Outlined.ArrowForward,null,tint=Ink)
+            }
+        }
+    }
+}
+
+@Composable private fun ChapterMenu(chapters: List<Chapter>, blocks: List<Block>, current: Int,
+                                     close: () -> Unit, jump: (Int) -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    val hits = remember(search) {
+        blocks.indices.filter { index ->
+            val b=blocks[index]
+            index==0 || b.type=="section" || b.type=="deck" || (search.isNotBlank() && b.type in listOf("text","point","heading","link"))
+        }.mapNotNull { index ->
+            val b=blocks[index]
+            val name = when {
+                b.type=="section" || b.type=="deck" -> b.text
+                index==0 && search.isBlank() -> "Overview"
+                b.type=="link" -> b.label
+                else -> b.text.replace("**","").replace("`","")
+            }
+            if (name.contains(search.trim(),true)) index to name else null
+        }
+    }
+    Dialog(close,properties=DialogProperties(usePlatformDefaultWidth=false)) {
+        Column(Modifier.padding(17.dp).widthIn(max=570.dp).fillMaxWidth().fillMaxHeight(0.86f)
+            .plate(Cream,20,5).padding(16.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Title("Contents",22,Modifier.weight(1f))
+                RoundAction(Icons.Outlined.Close,"Close",click=close)
+            }
+            OutlinedTextField(search,{search=it},Modifier.fillMaxWidth(),singleLine=true,
+                placeholder={ Text("Find in this lesson",color=Muted) },
+                leadingIcon={ Icon(Icons.Outlined.Search,null,tint=Muted) },
+                colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Ink,unfocusedTextColor=Ink,
+                    focusedBorderColor=Ink,unfocusedBorderColor=Ink.copy(alpha=0.24f),cursorColor=Ink))
+            if (hits.isEmpty()) Text("No matches",Modifier.padding(16.dp),color=Muted)
+            key(search) {
+                LazyColumn(state=rememberLazyListState(if (search.isNotEmpty()) 0 else hits.indexOfFirst { it.first==chapters[current].start }.coerceAtLeast(0))) {
+                    items(hits) { (index,name) ->
+                        val deck=blocks[index].type=="deck"
+                        Row(Modifier.fillMaxWidth().clickable { jump(index) }.padding(vertical=14.dp),
+                            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            if (deck) Icon(Icons.Outlined.Slideshow,"Demo",tint=Ink)
+                            Text(name, modifier=if (index==chapters[current].start) Modifier.background(Yellow) else Modifier, color=Ink,
+                                fontWeight=if (deck) FontWeight.Normal else FontWeight.Bold,maxLines=3,overflow=TextOverflow.Ellipsis)
+                        }
+                        HorizontalDivider(color=Ink.copy(alpha=0.24f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable internal fun Loading() {
+    Box(Modifier.fillMaxSize(), contentAlignment=Alignment.Center) { CircularProgressIndicator(color=Ink) }
+}
+
+private val emphasis = Regex("\\*\\*([^*]+)\\*\\*")
+private fun richText(text: String) = buildAnnotatedString {
+    var start=0
+    for (m in emphasis.findAll(text)) {
+        append(buildInlineCodeAnnotatedString(text.substring(start, m.range.first)))
+        withStyle(SpanStyle(fontWeight=FontWeight.Bold)) { append(buildInlineCodeAnnotatedString(m.groupValues[1])) }
+        start=m.range.last+1
+    }
+    append(buildInlineCodeAnnotatedString(text.substring(start)))
+}
+
+@Composable internal fun StudyBlock(b: Block) {
+    when (b.type) {
+        "section" -> Title(b.text,23,Modifier.padding(top=12.dp))
+        "heading" -> Title(b.text,18,Modifier.padding(top=6.dp))
+        "snippet" -> Snippet(b)
+        "table" -> StudyTable(b.rows)
+        "figure" -> Graphic(b.text,b.label)
+        "cost" -> Column(Modifier.fillMaxWidth().plate(if (b.text.startsWith("Time")) Mint else Lavender,16,3).padding(14.dp)) {
+            Label(b.text.substringBefore(':'))
+            Text(b.text.substringAfter(':').trim(),Modifier.padding(top=5.dp),color=Ink)
+        }
+        else -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            if (b.type=="point") {
+                if (b.label.isBlank()) Box(Modifier.padding(top=8.dp).size(8.dp).background(Ink,RoundedCornerShape(4.dp)))
+                else Box(Modifier.sizeIn(minWidth=27.dp,minHeight=27.dp).plate(Yellow,10),contentAlignment=Alignment.Center) {
+                    Text(b.label,color=Ink,fontWeight=FontWeight.Black,fontSize=13.sp)
+                }
+            }
+            SelectionContainer { Text(remember(b.text) { richText(b.text) }, color=Ink, fontSize=16.sp, lineHeight=25.sp) }
+        }
+    }
+}
+
+@Composable private fun StudyTable(rows: List<List<String>>) {
+    BoxWithConstraints(Modifier.fillMaxWidth().plate(Paper)) {
+        val columns = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
+        val cellWidth = maxOf(if (columns <= 3) 104.dp else 144.dp, maxWidth / columns)
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            rows.forEachIndexed { i,row ->
+                Row(Modifier.height(IntrinsicSize.Min).background(if (i==0) Mint else Paper)) {
+                    row.forEach { cell ->
+                        Text(cell,Modifier.width(cellWidth).fillMaxHeight().border(0.5.dp,Ink).padding(10.dp),
+                            color=Ink,fontSize=14.sp,lineHeight=20.sp,fontWeight=if (i==0) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun Snippet(b: Block) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(1500); copied=false } }
+    Column(Modifier.fillMaxWidth().plate(Ink).padding(horizontal=14.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text(b.label.ifBlank { "Example" },Modifier.weight(1f),color=Mint,fontWeight=FontWeight.Bold)
+            IconButton({ clipboard.setText(AnnotatedString(b.text)); copied=true }) {
+                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,"Copy",tint=Paper)
+            }
+        }
+        SelectionContainer {
+            Text(b.text,Modifier.horizontalScroll(rememberScrollState()).padding(bottom=16.dp),
+                fontSize=13.sp,lineHeight=20.sp,fontFamily=FontFamily.Monospace,color=Paper)
+        }
+    }
+}
+
+@Composable private fun Graphic(file: String, description: String) {
+    val context = LocalContext.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val bitmap = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,file) {
+        value = withContext(Dispatchers.IO) {
+            context.assets.open("art/$file.webp").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+        }
+    }.value
+    if (bitmap == null) { Spacer(Modifier.fillMaxWidth().aspectRatio(2f)); return }
+    Box(Modifier.fillMaxWidth().plate(Ink,14).clickable(onClickLabel="Enlarge diagram") { expanded=true }) {
+        Image(bitmap,description,Modifier.fillMaxWidth().heightIn(max=420.dp).aspectRatio(bitmap.width.toFloat()/bitmap.height),contentScale=ContentScale.Fit)
+    }
+    if (expanded) Dialog({ expanded=false },properties=DialogProperties(usePlatformDefaultWidth=false)) {
+        var zoom by remember { mutableFloatStateOf(1f) }
+        var offset by remember { mutableStateOf(Offset.Zero) }
+        val transform = rememberTransformableState { scale,pan,_ ->
+            zoom = (zoom*scale).coerceIn(1f,8f)
+            offset = if (zoom==1f) Offset.Zero else offset+pan
+        }
+        Box(Modifier.fillMaxSize().background(Ink)) {
+            Image(bitmap,description,Modifier.fillMaxSize().graphicsLayer {
+                scaleX=zoom; scaleY=zoom; translationX=offset.x; translationY=offset.y
+            }.transformable(transform))
+            Row(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+                RoundAction(Icons.Outlined.ZoomIn,"Zoom in") { zoom=(zoom*1.5f).coerceAtMost(8f) }
+                RoundAction(Icons.Outlined.ZoomOutMap,"Fit image") { zoom=1f; offset=Offset.Zero }
+                RoundAction(Icons.Outlined.Close,"Close",Yellow) { expanded=false }
+            }
+        }
+    }
+}

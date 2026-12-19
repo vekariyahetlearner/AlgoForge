@@ -1,0 +1,22 @@
+.gradle/
+.idea/
+build/
+app/build/
+local.properties
+*.iml
+.kotlin/
+*.jks
+*.keystore
+*.p12
+*.pass
+*.apk
+*.aab
+.env
+.env.*
+__pycache__/
+*.pyc
+
+# Local authoring material. Android uses the generated assets in app/src/main.
+/content/
+/ALGOFORGE_COMPLETE_DSA_LIBRARY/
+/ALGOFORGE_COMPLETE_DSA_LIBRARY.zip
