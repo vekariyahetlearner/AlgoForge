@@ -1,6 +1,12 @@
 package com.algoforge.dsa
 
 import android.app.Activity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,4 +68,12 @@ internal val themeChoices = listOf("Light","Dark","System")
     MaterialTheme(colorScheme=scheme) {
         CompositionLocalProvider(LocalForge provides colors, LocalContentColor provides colors.ink, content=content)
     }
+}
+
+@Composable internal fun ForgeLogo() {
+    Image(
+        painterResource(R.drawable.forge_mark),
+        contentDescription = null,
+        modifier = Modifier.size(42.dp).plate(DayColors.yellow, 12).scale(1.22f)
+    )
 }

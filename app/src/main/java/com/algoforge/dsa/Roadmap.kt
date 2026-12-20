@@ -82,9 +82,7 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = FeedPadding, verticalArrangement = FeedGap) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Box(Modifier.size(41.dp).plate(Yellow, 12, 3), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Terminal, null, Modifier.size(25.dp))
-                }
+                ForgeLogo()
                 Title("AlgoForge", 27, Modifier.weight(1f))
                 RoundAction(Icons.Outlined.Search, "Search the course") { nav.navigate("search") }
             }

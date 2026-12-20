@@ -1,3 +1,5 @@
+<img src="docs/brand/algoforge.png" alt="" width="88">
+
 # AlgoForge
 
 An offline Android app for learning data structures and algorithms. Read a lesson, step through the algorithm, then practice with a C++ problem and save your notes.
@@ -14,7 +16,7 @@ The APK includes the full course and all animation frames. Allow about 600 MB fo
 
 ## Install
 
-1. Open the [0.3.1 APK download](https://github.com/vekariyahetlearner/AlgoForge/releases/download/v0.3.1/AlgoForge.apk) on your Android device.
+1. Open the [0.3.2 APK download](https://github.com/vekariyahetlearner/AlgoForge/releases/download/v0.3.2/AlgoForge.apk) on your Android device.
 2. Open **AlgoForge.apk** in Downloads. If Android prompts you, allow your browser or file manager to install apps from this source.
 3. Tap **Install**. You can turn off that permission afterward.
 
@@ -22,7 +24,11 @@ The APK includes the full course and all animation frames. Allow about 600 MB fo
 
 **Moving from a development build?** Release and debug builds use different signing keys. First use **Profile → Settings → Export backup** and save the JSON file in Downloads. Verify that you have the file before uninstalling the debug build. Only practice records are backed up. Uninstalling removes reading annotations, quiz results and settings. Install the release and restore the file from Settings. Future releases signed with the same key can update in place.
 
-## What’s new in [0.3.1](https://github.com/vekariyahetlearner/AlgoForge/releases/tag/v0.3.1)
+## What’s new in [0.3.2](https://github.com/vekariyahetlearner/AlgoForge/releases/tag/v0.3.2)
+
+- **New app logo & icon** — replaced the generic terminal glyph with a minimalist geometric Tri-Loop / Penrose Knot mark in AlgoForge yellow and ink, with adaptive circle/squircle support and Android 13+ monochrome themed icons.
+
+## Also included from [0.3.1](https://github.com/vekariyahetlearner/AlgoForge/releases/tag/v0.3.1)
 
 - **Today** resumes a lesson, problem or topic quiz. It also shows a daily problem, suggested problems, pending revisions and your current streak.
 - **Profile** opens from the top right of Today. Sign in to see your LeetCode name, photo, rank, contest rating and solved totals by difficulty. The weekly goal and study streak track AlgoForge activity. Connected accounts default to LeetCode activity. Switch to Study for local activity.

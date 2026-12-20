@@ -72,6 +72,8 @@ internal fun suggestions(all: List<Exercise>, topic: String?, exclude: Set<Strin
     LazyColumn(Modifier.fillMaxSize(), contentPadding=FeedPadding, verticalArrangement=FeedGap) {
         item {
             Row(verticalAlignment=Alignment.CenterVertically) {
+                ForgeLogo()
+                Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     Label(today.format(DateTimeFormatter.ofPattern("EEE, MMM d")))
                     Title("AlgoForge",27)
