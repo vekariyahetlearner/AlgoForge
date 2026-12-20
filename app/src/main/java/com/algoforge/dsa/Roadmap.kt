@@ -32,14 +32,14 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
     Icons.Outlined.AccountTree, Icons.Outlined.Category, Icons.Outlined.Hub, Icons.Outlined.GridView,
     Icons.Outlined.Extension, Icons.Outlined.WorkOutline)
 
-@Composable private fun Mascot() {
+@Composable internal fun Mascot() {
     Canvas(Modifier.size(115.dp)) {
         scale(size.width / 120f, pivot = Offset.Zero) {
             fun panel(x: Float, y: Float, w: Float, h: Float, r: Float, color: Color) {
                 drawRoundRect(color, Offset(x,y), Size(w,h), CornerRadius(r))
-                drawRoundRect(Ink, Offset(x,y), Size(w,h), CornerRadius(r), style = Stroke(3f))
+                drawRoundRect(DayColors.ink, Offset(x,y), Size(w,h), CornerRadius(r), style = Stroke(3f))
             }
-            fun line(x: Float,y: Float,x2: Float,y2: Float,w: Float = 3f,c: Color = Ink) =
+            fun line(x: Float,y: Float,x2: Float,y2: Float,w: Float = 3f,c: Color = DayColors.ink) =
                 drawLine(c,Offset(x,y),Offset(x2,y2),w,StrokeCap.Round)
             fun spark(x: Float, y: Float, radius: Float) {
                 val p = Path().apply {
@@ -49,63 +49,28 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
                     quadraticTo(x - 1,y + 1,x - radius,y)
                     quadraticTo(x - 1,y - 1,x,y - radius)
                 }
-                drawPath(p, Yellow)
-                drawPath(p, Ink, style = Stroke(2f))
+                drawPath(p, DayColors.yellow)
+                drawPath(p, DayColors.ink, style = Stroke(2f))
             }
-            drawOval(Ink, Offset(18f,101f),Size(92f,9f))
+            drawOval(DayColors.ink, Offset(18f,101f),Size(92f,9f))
             rotate(-7f,Offset(60f,60f)) {
-                panel(47f,79f,31f,17f,3f,Coral)
-                panel(30f,91f,62f,10f,5f,Yellow)
-                panel(26f,19f,78f,67f,13f,Yellow)
-                panel(16f,19f,78f,67f,13f,Cream)
-                panel(23f,26f,64f,45f,9f,Ink)
+                panel(47f,79f,31f,17f,3f,DayColors.coral)
+                panel(30f,91f,62f,10f,5f,DayColors.yellow)
+                panel(26f,19f,78f,67f,13f,DayColors.yellow)
+                panel(16f,19f,78f,67f,13f,DayColors.cream)
+                panel(23f,26f,64f,45f,9f,DayColors.ink)
                 line(31f,78f,42f,78f)
-                drawCircle(Coral,3.2f,Offset(79f,78f))
-                line(42f,41f,42f,48f,5f,Mint)
-                line(66f,41f,66f,48f,5f,Mint)
-                drawArc(Mint,15f,150f,false,Offset(47f,48f),Size(14f,12f),style=Stroke(3.5f,cap=StrokeCap.Round))
-                line(32f,54f,36f,54f,3f,Pink)
-                line(72f,54f,76f,54f,3f,Pink)
+                drawCircle(DayColors.coral,3.2f,Offset(79f,78f))
+                line(42f,41f,42f,48f,5f,DayColors.mint)
+                line(66f,41f,66f,48f,5f,DayColors.mint)
+                drawArc(DayColors.mint,15f,150f,false,Offset(47f,48f),Size(14f,12f),style=Stroke(3.5f,cap=StrokeCap.Round))
+                line(32f,54f,36f,54f,3f,DayColors.pink)
+                line(72f,54f,76f,54f,3f,DayColors.pink)
             }
             spark(13f,19f,11f)
             spark(104f,89f,9f)
             line(98f,9f,102f,3f)
             line(105f,15f,114f,11f)
-        }
-    }
-}
-
-@Composable private fun Hero(vm: AlgoViewModel, nav: NavHostController) {
-    val problems = vm.course.problems
-    val done = problems.count { vm.statusOf(it.problemId) == "SOLVED" }
-    val recent = vm.recent
-    val resume = vm.course.title(recent) != null &&
-        vm.course.exercises[recent.substringAfter('/')]?.let { vm.statusOf(it.problemId) != "SOLVED" } != false
-    val next = problems.firstOrNull { vm.statusOf(it.problemId) != "SOLVED" } ?: problems.first()
-    val route = if (resume) recent else "problem/${next.id}"
-    Column(Modifier.fillMaxWidth().plate(Mint, 23, 5).padding(horizontal = 18.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Label("Problems solved")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Title(done.toString(), 44)
-                    Title(" / ${problems.size}", 23)
-                }
-                ProgressBar(done, problems.size, Yellow)
-            }
-            Spacer(Modifier.width(12.dp))
-            Mascot()
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().plate(Ink, 14).clickable { nav.navigate(route) }
-            .padding(horizontal = 15.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (resume) "CONTINUE" else if (done == 0) "START PRACTICING" else "UP NEXT",
-                    color = Yellow, letterSpacing = 1.sp, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Black)
-                Text(vm.course.title(route).orEmpty(), color = Paper, fontSize = 16.sp, lineHeight = 22.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(Icons.Outlined.ArrowForward, null, tint = Paper)
         }
     }
 }
@@ -124,7 +89,6 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
                 RoundAction(Icons.Outlined.Search, "Search the course") { nav.navigate("search") }
             }
         }
-        item { Hero(vm, nav) }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Title("Study path", 24, Modifier.weight(1f).padding(end=12.dp))
@@ -152,7 +116,7 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
                         expanded = if (open) "" else phase.id
                         if (!open) scope.launch {
                             withFrameNanos { }
-                            state.animateScrollToItem(3 + number)
+                            state.animateScrollToItem(2 + number)
                         }
                     }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -210,7 +174,18 @@ internal fun NavHostController.topic(vm: AlgoViewModel, name: String) {
     val groups = topic.problems.map { it.group }.distinct()
     val list = topic.problems.filter { group.isBlank() || it.group == group }
     Column {
-        TopLine(nav, if (phase != null) "Phase 0${phase.number}" else "Foundations")
+        val context = LocalContext.current.applicationContext
+        val summary by produceState("", topic.name) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                context.readTopicReviews()[topic.name]?.summary.orEmpty()
+            }
+        }
+        TopLine(nav, if (phase != null) "Phase 0${phase.number}" else "Foundations") {
+            AskButton {
+                val sections = (topic.lessons.map { it.title } + groups).distinct()
+                HelpContext(topic.name,summary+"\n"+sections.joinToString("\n"))
+            }
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = FeedPadding, verticalArrangement = FeedGap) {
             item { Title(topic.name) }
             if (topic.lessons.isNotEmpty() || guides.isNotEmpty()) item {
@@ -232,6 +207,7 @@ internal fun NavHostController.topic(vm: AlgoViewModel, name: String) {
             if (phase?.number == 8) items(vm.modules) { m ->
                 ListLink(m.title, "Interview module", Icons.Outlined.WorkOutline, Mint) { nav.navigate("module/${m.id}") }
             }
+            item { TopicReviewLink(topic, nav) }
             if (topic.problems.isNotEmpty()) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -257,6 +233,7 @@ internal fun NavHostController.topic(vm: AlgoViewModel, name: String) {
             Title(score.level, 18)
             Meta(score.explanation)
         }
+        AskButton { HelpContext(g.name,g.guide) }
         MarkdownBody(g.guide)
     }
 }

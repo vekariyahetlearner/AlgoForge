@@ -38,54 +38,56 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
-internal val Ink = Color(0xFF131313)
-internal val Cream = Color(0xFFFFF5E1)
-internal val Mint = Color(0xFFAAEBCC)
-internal val Yellow = Color(0xFFFFD33C)
-internal val Coral = Color(0xFFFFB19C)
-internal val Lavender = Color(0xFFC8B8FF)
-internal val Pink = Color(0xFFFE9ECE)
-internal val Paper = Color.White
-
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        (application as AlgoForgeApplication).leetCode.onForeground()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Ink, onPrimary = Cream,
-                background = Cream, surface = Cream, onSurface = Ink, secondaryContainer = Yellow)) {
-                AlgoApp()
-            }
+            val vm: AlgoViewModel = viewModel()
+            ForgeTheme(vm.appearance) { AlgoApp(vm) }
         }
     }
 }
 
 @Composable internal fun ForgeCard(color: Color = Cream, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier.padding(bottom = 8.dp, end = 6.dp)) {
-        Box(Modifier.matchParentSize().offset(5.dp, 6.dp).clip(RoundedCornerShape(22.dp)).background(Ink))
-        Column(Modifier.fillMaxWidth().border(2.5.dp, Ink, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(color).padding(16.dp), content = content)
+        Box(Modifier.matchParentSize().offset(5.dp, 6.dp).clip(RoundedCornerShape(22.dp)).background(Shadow))
+        Column(Modifier.fillMaxWidth().border(2.5.dp, Outline, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(color).padding(16.dp), content = content)
     }
 }
 
 @Composable internal fun ForgeButton(label: String, onClick: () -> Unit, color: Color = Yellow, modifier: Modifier = Modifier, fullWidth: Boolean = false) {
     Box(modifier.padding(bottom = 4.dp, end = 3.dp)) {
-        Box(Modifier.matchParentSize().offset(3.dp, 4.dp).clip(RoundedCornerShape(13.dp)).background(Ink))
-        Box((if (fullWidth) Modifier.fillMaxWidth() else Modifier).border(2.dp, Ink, RoundedCornerShape(13.dp)).clip(RoundedCornerShape(13.dp)).background(color).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) { Text(label, color = Ink, fontWeight = FontWeight.Black, fontSize = 14.sp) }
+        Box(Modifier.matchParentSize().offset(3.dp, 4.dp).clip(RoundedCornerShape(13.dp)).background(Shadow))
+        Box((if (fullWidth) Modifier.fillMaxWidth() else Modifier).border(2.dp, Outline, RoundedCornerShape(13.dp)).clip(RoundedCornerShape(13.dp)).background(if (color==Yellow) DayColors.yellow else color).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) { Text(label, color = if (color==Yellow) DayColors.ink else Ink, fontWeight = FontWeight.Black, fontSize = 14.sp) }
     }
 }
 
 @Composable internal fun Chip(label: String, color: Color = Paper) {
-    Box(Modifier.border(1.5.dp, Ink, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(color).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(label, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+    Box(Modifier.border(1.5.dp, Outline, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(color).padding(horizontal = 8.dp, vertical = 4.dp)) { Text(label, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable private fun ForgeFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label, fontWeight = FontWeight.Bold) }, border = BorderStroke(1.5.dp, Ink), shape = RoundedCornerShape(11.dp), colors = FilterChipDefaults.filterChipColors(containerColor = Paper, selectedContainerColor = Yellow, labelColor = Ink, selectedLabelColor = Ink))
+    FilterChip(selected = selected, onClick = onClick, label = { Text(label, fontWeight = FontWeight.Bold) }, border = BorderStroke(1.5.dp, Outline), shape = RoundedCornerShape(11.dp), colors = FilterChipDefaults.filterChipColors(containerColor = Paper, selectedContainerColor = Yellow, labelColor = Ink, selectedLabelColor = Ink))
 }
 
 @Composable internal fun ProgressBar(solved: Int, total: Int, color: Color = Mint) {
     val fraction = if (total == 0) 0f else solved.toFloat() / total
-    Box(Modifier.fillMaxWidth().height(15.dp).border(2.dp, Ink, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp)).background(Paper)) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(color))
+    val fill = when (color) {
+        Mint -> DayColors.mint
+        Lavender -> DayColors.lavender
+        Yellow -> DayColors.yellow
+        Coral -> DayColors.coral
+        Pink -> DayColors.pink
+        else -> color
+    }
+    Box(Modifier.fillMaxWidth().height(15.dp).border(2.dp, Outline, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp)).background(Paper)) {
+        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(fill))
     }
 }
 
@@ -203,15 +205,14 @@ class MainActivity : ComponentActivity() {
 }
 
 internal val Display = FontFamily(Font(R.font.jakarta_extra, FontWeight.ExtraBold))
-internal val Muted = Color(0xFF5A554F)
 internal val Gutter = 18.dp
 internal val FeedPadding = PaddingValues(start = Gutter, end = Gutter, top = 12.dp, bottom = 24.dp)
 internal val FeedGap = Arrangement.spacedBy(13.dp)
-internal val Swatches = listOf(Lavender, Yellow, Coral, Mint, Pink, Lavender, Yellow, Coral, Mint)
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 private val tabs = listOf(
-    Tab("roadmap", "Roadmap", Icons.Outlined.Map),
+    Tab("today", "Today", Icons.Outlined.Home),
+    Tab("roadmap", "Learn", Icons.Outlined.Map),
     Tab("problems", "Problems", Icons.Outlined.Code),
     Tab("review", "Review", Icons.Outlined.Bookmarks),
     Tab("progress", "Progress", Icons.Outlined.BarChart),
@@ -228,10 +229,20 @@ private val tabs = listOf(
         } else if (!vm.imported || vm.phases.isEmpty() || vm.placements.isEmpty()) {
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = Ink)
         } else Column(Modifier.widthIn(max = 740.dp).fillMaxSize()) {
-            NavHost(navController = nav, startDestination = "roadmap", modifier = Modifier.weight(1f)) {
+            NavHost(navController = nav, startDestination = "today", modifier = Modifier.weight(1f)) {
+                composable("today") { Today(vm, nav) }
+                composable("savedReading") { SavedReadingScreen(vm, nav) }
+                composable("topicReview/{name}") { entry ->
+                    TopicReviewScreen(vm, nav, vm.course.topics.first { it.name == entry.arguments!!.getString("name") })
+                }
                 composable("roadmap") { Roadmap(vm, nav) }
                 composable("problems") { Browse(vm, nav) }
                 composable("review") { Browse(vm, nav, review = true) }
+                composable("pending") { Browse(vm, nav, review = true, pendingOnly = true) }
+                composable("leetcodeSync") { FullSyncScreen(vm.leetCode, nav) }
+                composable("profile") { ProfileScreen(vm,nav) }
+                composable("settings") { SettingsScreen(vm,nav) }
+                composable("account") { AccountScreen(vm,nav) }
                 composable("progress") { Progress(vm, nav) }
                 composable("animations") { AnimationLibrary(vm.course, nav) }
                 composable("animation/{id}/{block}") {
@@ -244,10 +255,11 @@ private val tabs = listOf(
                 composable("pattern/{id}") { Guide(vm, nav, it.arguments!!.getString("id")!!) }
                 composable("module/{id}") { ModuleScreen(vm, nav, it.arguments!!.getString("id")!!) }
                 composable("article/{id}") { Reader(vm, nav, playerBounds, vm.course.readings.getValue(it.arguments!!.getString("id")!!)) }
-                composable("problem/{id}?review={review}", arguments = listOf(
+                composable("problem/{id}?review={review}&resume={resume}", arguments = listOf(
+                    androidx.navigation.navArgument("resume") { defaultValue = "false" },
                     androidx.navigation.navArgument("review") { defaultValue = "false" }
                 )) { ProblemDetailScreen(vm, nav, vm.course.exercises.getValue(it.arguments!!.getString("id")!!),
-                    it.arguments!!.getString("review") == "true") }
+                    it.arguments!!.getString("review") == "true", it.arguments!!.getString("resume") == "true") }
             }
             if (tabs.any { route == it.route }) BottomBar(nav, route)
         }
@@ -255,37 +267,38 @@ private val tabs = listOf(
 }
 
 @Composable private fun BottomBar(nav: NavHostController, route: String?) {
-    val large = LocalDensity.current.fontScale > 1.25f
+    val large = LocalDensity.current.fontScale * 270 > LocalConfiguration.current.screenWidthDp - 44
     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth()
         .plate(Paper, 25, 4).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEach { item ->
             val active = item.route == route
             Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                .then(if (active) Modifier.plate(Yellow, 18) else Modifier)
+                .then(if (active) Modifier.plate(DayColors.yellow, 18) else Modifier)
                 .semantics { selected = active }
                 .clickable {
                     if (!active) nav.navigate(item.route) {
-                        popUpTo("roadmap") { saveState = true }
+                        popUpTo("today") { saveState = true }
                         launchSingleTop = true
                         restoreState = true
                     }
                 }.heightIn(min = 54.dp).padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(item.icon, if (large) item.label else null, Modifier.size(23.dp))
-                if (!large) Text(item.label, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 16.sp, maxLines = 1)
+                Icon(item.icon, if (large) item.label else null, Modifier.size(23.dp),tint=if (active) DayColors.ink else Ink)
+                if (!large) Text(item.label, color=if (active) DayColors.ink else Ink, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 16.sp, maxLines = 1)
             }
         }
     }
 }
 
-internal fun Modifier.plate(color: Color, radius: Int = 14, shadow: Int = 0): Modifier {
+@Composable internal fun Modifier.plate(color: Color, radius: Int = 14, shadow: Int = 0): Modifier {
+    val shade = Shadow
     val shape = RoundedCornerShape(radius.dp)
     return this.padding(end = shadow.dp, bottom = shadow.dp).then(
         if (shadow == 0) Modifier else Modifier.drawBehind {
-            drawRoundRect(Ink, androidx.compose.ui.geometry.Offset(shadow.dp.toPx(), shadow.dp.toPx()),
+            drawRoundRect(shade, androidx.compose.ui.geometry.Offset(shadow.dp.toPx(), shadow.dp.toPx()),
                 size, androidx.compose.ui.geometry.CornerRadius(radius.dp.toPx()))
         }
-    ).clip(shape).background(color).border(2.dp, Ink, shape)
+    ).clip(shape).background(color).border(2.dp, Outline, shape)
 }
 
 @Composable internal fun Title(value: String, size: Int = 29, modifier: Modifier = Modifier) {
@@ -303,8 +316,8 @@ internal fun Modifier.plate(color: Color, radius: Int = 14, shadow: Int = 0): Mo
 
 @Composable internal fun RoundAction(icon: ImageVector, label: String, color: Color = Paper, click: () -> Unit) {
     IconButton(click, Modifier.size(48.dp)) {
-        Box(Modifier.size(41.dp).plate(color, 21), contentAlignment = Alignment.Center) {
-            Icon(icon, label, Modifier.size(22.dp),tint=Ink)
+        Box(Modifier.size(41.dp).plate(if (color==Yellow) DayColors.yellow else color, 21), contentAlignment = Alignment.Center) {
+            Icon(icon, label, Modifier.size(22.dp),tint=if (color==Yellow) DayColors.ink else Ink)
         }
     }
 }
@@ -336,10 +349,10 @@ internal fun Modifier.plate(color: Color, radius: Int = 14, shadow: Int = 0): Mo
         verticalAlignment = Alignment.CenterVertically) {
         options.forEach { option ->
             val active = option == current
-            Box((if (scroll) Modifier.padding(horizontal=4.dp) else Modifier.weight(1f)).then(if (active) Modifier.plate(Yellow, 12) else Modifier)
+            Box((if (scroll) Modifier.padding(horizontal=4.dp) else Modifier.weight(1f)).then(if (active) Modifier.plate(DayColors.yellow, 12) else Modifier)
                 .semantics { selected = active }.clickable { select(option) }.heightIn(min = 44.dp).padding(if (scroll) 9.dp else 3.dp),
                 contentAlignment = Alignment.Center) {
-                Text(option, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
+                Text(option, color=if (active) DayColors.ink else Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
             }
         }
     }

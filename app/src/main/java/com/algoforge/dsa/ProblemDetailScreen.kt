@@ -45,15 +45,27 @@ internal fun List<Block>.approaches(): List<Approach> {
     }
 }
 
-@Composable internal fun ProblemDetailScreen(vm: AlgoViewModel, nav: NavHostController, p: Exercise, review: Boolean) {
+@Composable internal fun ProblemDetailScreen(vm: AlgoViewModel, nav: NavHostController, p: Exercise, review: Boolean, resume: Boolean = false) {
     val blocks = lessonBlocks(p.id) ?: return Loading()
     val statement = requireNotNull(blocks.last().statement)
     val approaches = remember(blocks) { blocks.approaches() }
-    var selected by rememberSaveable { mutableIntStateOf(approaches.indexOfLast { it.code.isNotEmpty() }) }
-    var current by rememberSaveable { mutableStateOf("Problem") }
+    val prefs = vm.sessions
+    val id = p.id
+    val tabs = listOf("Problem","Explain","Steps","C++","Notes")
+    val initial = remember(id) { if (resume) prefs.getString("$id/tab", null)?.takeIf { it in tabs } else null }
+    val method = remember(id) { if (resume) prefs.getInt("$id/method",-1) else -1 }
+    var selected by rememberSaveable { mutableIntStateOf(method.takeIf { it in approaches.indices }
+        ?: approaches.indexOfLast { it.code.isNotEmpty() }) }
+    var current by rememberSaveable { mutableStateOf(initial ?: "Problem") }
     var showStatus by rememberSaveable { mutableStateOf(false) }
-    var viewed by rememberSaveable { mutableStateOf(false) }
-    var hinted by rememberSaveable { mutableStateOf(false) }
+    var viewed by rememberSaveable { mutableStateOf(resume && prefs.getBoolean("$id/viewed",false)) }
+    var hinted by rememberSaveable { mutableStateOf(resume && prefs.getBoolean("$id/hinted",false)) }
+    var example by rememberSaveable(id) {
+        mutableIntStateOf(if (resume) prefs.getInt("$id/example",0).coerceIn(statement.examples.indices) else 0)
+    }
+    var hints by rememberSaveable(id) {
+        mutableStateOf(if (resume) prefs.getString("$id/hints","").orEmpty().split(',').mapNotNull { it.toIntOrNull() } else emptyList<Int>())
+    }
     val holder = rememberSaveableStateHolder()
     val context = LocalContext.current
     LaunchedEffect(p.id) { vm.opened("problem/${p.id}") }
@@ -65,18 +77,41 @@ internal fun List<Block>.approaches(): List<Approach> {
         current=tab
     }
     Column(Modifier.fillMaxSize()) {
-        ProblemBar(vm,nav,p,review) { showStatus=true }
-        StudyTabs(listOf("Problem","Explain","Steps","C++","Notes"),current,::switch)
+        ProblemBar(vm,nav,p,review, {
+            val method = approach.takeIf { it.code.isNotEmpty() } ?: approaches.last { it.code.isNotEmpty() }
+            problemHelp(p,statement,method,example)
+        }) { showStatus=true }
+        StudyTabs(tabs,current,::switch)
         val methodTab = current in listOf("Explain","Steps","C++")
         val stateKey = if (methodTab) "$current-$selected" else current
+        LaunchedEffect(current,selected,viewed,hinted,example,hints) {
+            prefs.edit().putString("$id/tab",current).putInt("$id/method",selected)
+                .putBoolean("$id/review",review).putBoolean("$id/viewed",viewed)
+                .putBoolean("$id/hinted",hinted).putInt("$id/example",example)
+                .putString("$id/hints",hints.joinToString(",")).apply()
+        }
         holder.SaveableStateProvider(stateKey) {
-            LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(18.dp,19.dp,18.dp,36.dp),
+            val restore = initial == current && (!methodTab || method == selected)
+            val key = "$id/$stateKey"
+            val list = rememberLazyListState(if (restore) prefs.getInt("$key/item",0) else 0,
+                if (restore) prefs.getInt("$key/offset",0) else 0)
+            fun saveScroll() {
+                prefs.edit().putInt("$key/item",list.firstVisibleItemIndex)
+                    .putInt("$key/offset",list.firstVisibleItemScrollOffset).apply()
+            }
+            LaunchedEffect(list) {
+                snapshotFlow { if (list.isScrollInProgress) null else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }
+                    .collect { if (it != null) saveScroll() }
+            }
+            DisposableEffect(list) { onDispose { saveScroll() } }
+            LazyColumn(Modifier.fillMaxSize(),state=list,contentPadding=PaddingValues(18.dp,19.dp,18.dp,36.dp),
                 verticalArrangement=Arrangement.spacedBy(16.dp)) {
                 item {
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                         Chip(p.level,p.tint())
                         Text(p.group,Modifier.weight(1f),fontSize=13.sp,lineHeight=18.sp,color=Muted,fontWeight=FontWeight.Medium)
                     }
+                    if (p.leetCodeSlug in vm.leetCode.solvedSlugs) Chip("Accepted on LeetCode", Mint)
                     Title(p.title,26,Modifier.padding(top=9.dp))
                 }
                 if (methodTab) item {
@@ -90,7 +125,7 @@ internal fun List<Block>.approaches(): List<Approach> {
                                 StudyBlock(Block("text",statement.intro))
                             }
                         }
-                        item { ExamplePanel(p,statement.examples) }
+                        item { ExamplePanel(p,statement.examples,example) { example=it } }
                         item {
                             Title("Constraints",19)
                             Column(Modifier.padding(top=10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -103,7 +138,10 @@ internal fun List<Block>.approaches(): List<Approach> {
                         }
                         item { Title("Hints",19) }
                         itemsIndexed(statement.hints) { i,hint ->
-                            StudyDisclosure("Hint ${i+1}",hint) { hinted=true }
+                            StudyDisclosure("Hint ${i+1}",hint,i in hints) {
+                                hinted=true
+                                hints=if (i in hints) hints-i else hints+i
+                            }
                         }
                         item {
                             ForgeButton("Solve on LeetCode ↗",{context.external(p.leetcode)},fullWidth=true)
@@ -161,7 +199,7 @@ internal fun List<Block>.approaches(): List<Approach> {
     }
 }
 
-@Composable private fun ProblemBar(vm: AlgoViewModel,nav: NavHostController,p: Exercise,review: Boolean,log: () -> Unit) {
+@Composable private fun ProblemBar(vm: AlgoViewModel,nav: NavHostController,p: Exercise,review: Boolean,help: () -> HelpContext,log: () -> Unit) {
     val saved = vm.bookmarks.any { it.problemId==p.problemId }
     val status = vm.statusOf(p.problemId)
     val context = LocalContext.current
@@ -170,6 +208,7 @@ internal fun List<Block>.approaches(): List<Approach> {
         nav.previousBackStackEntry?.savedStateHandle?.get<IntArray>("sequence")?.takeIf { p.number in it }
             ?: if (review) intArrayOf(p.number) else IntArray(vm.course.problems.size) { it+1 }
     }
+    LaunchedEffect(p.id) { vm.sessions.edit().putString("${p.id}/sequence", numbers.joinToString(",")).apply() }
     val index = numbers.indexOf(p.number)
     fun move(delta: Int) {
         val number=numbers.getOrNull(index+delta) ?: return
@@ -194,9 +233,10 @@ internal fun List<Block>.approaches(): List<Approach> {
                 Icon(Icons.Outlined.ChevronRight,"Next problem",tint=if (index<numbers.lastIndex) Ink else Ink.copy(alpha=0.24f))
             }
         }
+        AskButton(build=help)
         RoundAction(if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
             if (saved) "Remove bookmark" else "Bookmark",if (saved) Lavender else Paper) { vm.bookmark(p.problemId,!saved) }
-        if (LocalDensity.current.fontScale>1.2f || LocalConfiguration.current.screenWidthDp<390) {
+        if (LocalDensity.current.fontScale>1.2f || LocalConfiguration.current.screenWidthDp<435) {
             RoundAction(Icons.Outlined.TaskAlt,"Log attempt, ${status.pretty()}", if (status=="SOLVED") Mint else Yellow,log)
         } else {
             Text(if (status=="NOT_STARTED") if (review) "Review" else "Log solve" else status.pretty(),
@@ -313,7 +353,8 @@ internal fun List<Block>.approaches(): List<Approach> {
 
 internal fun buildInlineCodeAnnotatedString(
     text: String,
-    codeBg: Color = Color(0xFFEDE0C4),
+    codeBg: Color = DayColors.inlineCode,
+    foreground: Color = DayColors.ink,
 ): AnnotatedString = buildAnnotatedString {
     var index = 0
     while (index < text.length) {
@@ -331,7 +372,7 @@ internal fun buildInlineCodeAnnotatedString(
         val start = length
         append(text.substring(open + 1, close))
         addStyle(
-            SpanStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, background = codeBg, color = Ink),
+            SpanStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, background = codeBg, color = foreground),
             start, length,
         )
         index = close + 1

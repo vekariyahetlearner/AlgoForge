@@ -30,20 +30,19 @@ import androidx.compose.ui.text.style.TextAlign
         options.forEach { label ->
             val current = active==label
             Box((if (wide) Modifier else Modifier.weight(if (label=="Problem" || label=="Explain") 1.21f else 1f))
-                .clip(RoundedCornerShape(12.dp)).then(if (current) Modifier.plate(Yellow,12) else Modifier)
+                .clip(RoundedCornerShape(12.dp)).then(if (current) Modifier.plate(DayColors.yellow,12) else Modifier)
                 .semantics { selected=current }.clickable { change(label) }.heightIn(min=42.dp)
                 .padding(horizontal=if (wide) 14.dp else 2.dp),contentAlignment=Alignment.Center) {
-                Text(label,color=Ink,fontSize=12.sp,
+                Text(label,color=if (current) DayColors.ink else Ink,fontSize=12.sp,
                     lineHeight=18.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             }
         }
     }
 }
 
-@Composable internal fun StudyDisclosure(label: String, text: String, open: () -> Unit = {}) {
-    var shown by rememberSaveable { mutableStateOf(false) }
+@Composable internal fun StudyDisclosure(label: String, text: String, shown: Boolean, toggle: () -> Unit) {
     Column(Modifier.fillMaxWidth().plate(Paper,15,3)) {
-        Row(Modifier.fillMaxWidth().clickable { shown=!shown; if (shown) open() }
+        Row(Modifier.fillMaxWidth().clickable(onClick=toggle)
             .heightIn(min=50.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lightbulb,null,Modifier.size(30.dp).plate(Yellow,10).padding(5.dp),tint=Ink)
             Text(label,Modifier.padding(horizontal=10.dp).weight(1f),fontWeight=FontWeight.Bold,color=Ink)

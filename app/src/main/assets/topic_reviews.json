@@ -1,0 +1,1052 @@
+{
+  "Introduction to DSA": {
+    "summary": "Start with a tiny input and agree on the output. Describe a direct solution, identify repeated work, then pick a structure that makes that operation cheap. Trace the improved version before coding.",
+    "questions": [
+      {
+        "prompt": "Two Sum must return distinct indices. What should [4] return for target 8?",
+        "choices": [
+          "[0, 0]",
+          "No pair",
+          "[4, 4]"
+        ],
+        "answer": 1,
+        "explanation": "There is only one position. Looking up the complement before inserting the current value prevents self-matches."
+      },
+      {
+        "prompt": "Which observation turns a quadratic pair scan into an expected linear search?",
+        "choices": [
+          "Each value needs just one complement",
+          "Every pair has a unique sum",
+          "The largest value must be used"
+        ],
+        "answer": 0,
+        "explanation": "For x, look up target − x among earlier values. A hash table makes each lookup constant time on average."
+      }
+    ]
+  },
+  "Big O Notation": {
+    "summary": "Count how often the expensive operation runs as input grows. Add costs of consecutive phases and sum actual inner-loop lengths for nested loops. Count live recursion frames toward auxiliary space.",
+    "questions": [
+      {
+        "prompt": "An outer loop runs n times. Each time, a counter starts at n and halves until zero. Time?",
+        "choices": [
+          "Θ(n²)",
+          "Θ(log n)",
+          "Θ(n log n)"
+        ],
+        "answer": 2,
+        "explanation": "Each fresh counter takes about log₂ n halvings. That cost repeats n times."
+      },
+      {
+        "prompt": "A recursive walk consumes one node per call along a chain of n nodes. Without tail-call elimination, how much stack space does it use?",
+        "choices": [
+          "Θ(1)",
+          "Θ(n)",
+          "Θ(log n)"
+        ],
+        "answer": 1,
+        "explanation": "The first frame is still waiting when the final call begins, so all n frames coexist."
+      }
+    ]
+  },
+  "Must-Know Topics": {
+    "summary": "Give every recursive call a smaller input and a reachable base case. A stack remembers unfinished work in reverse order. A queue preserves arrival order. Choose by asking which pending item should run next.",
+    "questions": [
+      {
+        "prompt": "Which recursive step reaches the base case n = 0 for every positive integer?",
+        "choices": [
+          "Call f(n − 2)",
+          "Call f(n + 1)",
+          "Call f(n − 1)"
+        ],
+        "answer": 2,
+        "explanation": "Subtracting one hits zero exactly. Subtracting two can skip zero for odd inputs."
+      },
+      {
+        "prompt": "Tasks A, B, C arrive before processing starts. Which structure serves C first?",
+        "choices": [
+          "Stack",
+          "Queue",
+          "Min-heap ordered alphabetically"
+        ],
+        "answer": 0,
+        "explanation": "A stack removes the most recent insertion first. Here C sits above B and A."
+      }
+    ]
+  },
+  "Language Crash Course: Pick One": {
+    "summary": "Practise the operations you will type under time pressure in one language. Check integer limits, copying rules and the default sort order. Know how to build a queue and a frequency map without looking up syntax.",
+    "questions": [
+      {
+        "prompt": "A signed 32-bit integer holds at most 2,147,483,647. Which calculation needs a wider type?",
+        "choices": [
+          "100,000 × 100,000",
+          "1,000 × 1,000",
+          "100,000 + 100,000"
+        ],
+        "answer": 0,
+        "explanation": "The product is ten billion. In fixed-width arithmetic, widen an operand before multiplying so the intermediate result fits."
+      },
+      {
+        "prompt": "A sort compares decimal strings lexicographically. Which order does it give for 2, 10 and 3?",
+        "choices": [
+          "2, 3, 10",
+          "3, 2, 10",
+          "10, 2, 3"
+        ],
+        "answer": 2,
+        "explanation": "The first character of 10 precedes 2. Use a numeric comparator when the values represent numbers."
+      }
+    ]
+  },
+  "Arrays and Strings Basics": {
+    "summary": "Array indexing is constant time, but inserting at the front can shift every element. For stable in-place filtering, scan with a read index and write kept values into a growing prefix. Build long immutable strings from buffered pieces.",
+    "questions": [
+      {
+        "prompt": "Remove zeros from [0, 4, 0, 2] while preserving order. What is the valid prefix?",
+        "choices": [
+          "[2, 4]",
+          "[4, 2]",
+          "[0, 0]"
+        ],
+        "answer": 1,
+        "explanation": "The write index advances only for 4 and 2. Anything beyond those two slots is outside the result."
+      },
+      {
+        "prompt": "If each append copies the entire previous string, what does building n characters cost?",
+        "choices": [
+          "Θ(n)",
+          "Θ(log n)",
+          "Θ(n²)"
+        ],
+        "answer": 2,
+        "explanation": "The copied lengths grow from zero to n − 1. Their sum is n(n − 1)/2."
+      }
+    ]
+  },
+  "Hashing and Frequency Counting": {
+    "summary": "A set answers membership questions. A frequency map also preserves multiplicity. Choose keys that represent the equivalence you care about, such as a sorted spelling for anagrams. Include key construction in the runtime.",
+    "questions": [
+      {
+        "prompt": "Which key groups eat and tea while keeping tee separate?",
+        "choices": [
+          "Sorted letters",
+          "Word length",
+          "Set of vowels"
+        ],
+        "answer": 0,
+        "explanation": "Both anagrams become aet. The third word becomes eet because sorting preserves repeated letters."
+      },
+      {
+        "prompt": "How many index pairs sum to 6 in [3, 3, 3]?",
+        "choices": [
+          "1",
+          "3",
+          "6"
+        ],
+        "answer": 1,
+        "explanation": "Each new 3 pairs with every earlier 3. The contributions are 0, 1 and 2, counting each unordered pair once."
+      }
+    ]
+  },
+  "Sorting": {
+    "summary": "A stable sort preserves input order within equal keys. Merge sort guarantees O(n log n) time even on reverse-sorted data. Counting sort can reach O(n + k) when the key range k is small enough to store.",
+    "questions": [
+      {
+        "prompt": "A(2), B(1), C(2) are sorted stably by ascending score. What is the result?",
+        "choices": [
+          "B, C, A",
+          "B, A, C",
+          "A, B, C"
+        ],
+        "answer": 1,
+        "explanation": "B has the smallest score. A and C tie, so A keeps its earlier position."
+      },
+      {
+        "prompt": "Which input best suits direct counting sort?",
+        "choices": [
+          "Ten arbitrary 64-bit keys",
+          "A list of full paragraphs",
+          "A million scores from 0 to 100"
+        ],
+        "answer": 2,
+        "explanation": "Only 101 counters are needed for the scores. A huge sparse range wastes memory even when there are few records."
+      }
+    ]
+  },
+  "Two Pointers": {
+    "summary": "For a sorted pair sum, start at opposite ends. If the sum is too small, even the largest available partner cannot rescue the left value. Discard it. Apply the symmetric argument when the sum is too large.",
+    "questions": [
+      {
+        "prompt": "In [1, 4, 6, 9] with target 12, what is the first move?",
+        "choices": [
+          "Advance left",
+          "Retreat right",
+          "Move both pointers"
+        ],
+        "answer": 0,
+        "explanation": "1 + 9 is only 10. Keeping 1 and choosing a smaller partner can only decrease the sum."
+      },
+      {
+        "prompt": "Merge [2, 7] and [3, 4]. After emitting 2, which values should be compared?",
+        "choices": [
+          "2 and 4",
+          "7 and 4",
+          "7 and 3"
+        ],
+        "answer": 2,
+        "explanation": "Only the first sequence supplied an element. Its pointer advances while 3 remains available."
+      }
+    ]
+  },
+  "Sliding Window": {
+    "summary": "Maintain a contiguous range and update its statistics as elements enter or leave. For the longest valid window, shrink until valid before recording length. A sum threshold needs care when negative values break monotonicity.",
+    "questions": [
+      {
+        "prompt": "A width-three window [2, 5, 1] slides right to include 4. What is its new sum?",
+        "choices": [
+          "12",
+          "10",
+          "7"
+        ],
+        "answer": 1,
+        "explanation": "Subtract the departing 2 from 8 and add 4. The remaining window is [5, 1, 4]."
+      },
+      {
+        "prompt": "For sum at most 5, why can immediately dropping 8 from [8, −4] miss the longest window?",
+        "choices": [
+          "Extending can restore validity",
+          "A window cannot start at index zero",
+          "The sum must equal 5"
+        ],
+        "answer": 0,
+        "explanation": "Both elements together sum to 4. A negative arrival can repair an oversized sum after the algorithm has discarded its start."
+      }
+    ]
+  },
+  "Prefix Sum": {
+    "summary": "Let P[i] be the sum of the first i elements, with P[0] = 0. Subtract P[l] from P[r] for the half-open range [l, r). For target sums, count earlier prefixes that differ from the current one by the target.",
+    "questions": [
+      {
+        "prompt": "For [3, −1, 5, 2], what is P[3] − P[1]?",
+        "choices": [
+          "7",
+          "4",
+          "6"
+        ],
+        "answer": 1,
+        "explanation": "P[3] is 7 and P[1] is 3. Their difference keeps just −1 and 5."
+      },
+      {
+        "prompt": "The current prefix is 11. Which earlier prefix gives a subarray sum of 4?",
+        "choices": [
+          "15",
+          "7",
+          "4"
+        ],
+        "answer": 1,
+        "explanation": "Subtract the earlier prefix from 11. Every earlier occurrence of 7 supplies a distinct start."
+      }
+    ]
+  },
+  "Kadane's Algorithm": {
+    "summary": "Track the best nonempty sum ending exactly here. Either extend the previous segment or start at the current value. Keep a separate global maximum and initialize both from the first element to handle all-negative arrays.",
+    "questions": [
+      {
+        "prompt": "The best ending sum was −3. The next value is 5. What is the new ending sum?",
+        "choices": [
+          "5",
+          "2",
+          "−3"
+        ],
+        "answer": 0,
+        "explanation": "Starting at 5 beats carrying the loss into the new segment, which would yield 2."
+      },
+      {
+        "prompt": "What is the maximum nonempty subarray sum of [−6, −2, −9]?",
+        "choices": [
+          "0",
+          "−17",
+          "−2"
+        ],
+        "answer": 2,
+        "explanation": "The single value −2 is best. Zero would require allowing an empty subarray."
+      }
+    ]
+  },
+  "Binary Search": {
+    "summary": "Search for a boundary where a predicate switches from false to true. In a half-open search [lo, hi), set hi = mid on true and lo = mid + 1 on false. The final index may equal the array length.",
+    "questions": [
+      {
+        "prompt": "In [1, 3, 3, 7], what is the first zero-based index with value at least 3?",
+        "choices": [
+          "2",
+          "1",
+          "3"
+        ],
+        "answer": 1,
+        "explanation": "Index 1 already qualifies. Returning immediately on an arbitrary equality could land on the second 3."
+      },
+      {
+        "prompt": "Which predicate supports a first-true search over increasing truck capacity?",
+        "choices": [
+          "Exactly D trips are needed",
+          "The capacity is even",
+          "All parcels fit in at most D trips"
+        ],
+        "answer": 2,
+        "explanation": "A feasible loading remains feasible with a larger truck. Exact trip counts and parity can switch back to false."
+      }
+    ]
+  },
+  "Cyclic Sort": {
+    "summary": "For values in 1 through n, the home of x is index x − 1. Swap a misplaced value home and inspect the replacement before advancing. Skip a swap if the destination already holds the same value.",
+    "questions": [
+      {
+        "prompt": "At index 0 in [3, 1, 2], where should 3 go?",
+        "choices": [
+          "Index 2",
+          "Index 3",
+          "Index 1"
+        ],
+        "answer": 0,
+        "explanation": "Subtract one to convert the value to its zero-based home. The swap leaves [2, 1, 3]."
+      },
+      {
+        "prompt": "Why skip a swap at index 0 in [2, 2, 3]?",
+        "choices": [
+          "The swap would change nothing",
+          "The array is a permutation",
+          "The missing number must be 2"
+        ],
+        "answer": 0,
+        "explanation": "The destination already contains 2. Repeating that exchange would never move the scan forward."
+      }
+    ]
+  },
+  "Bit Manipulation": {
+    "summary": "Use a one-bit mask to test or change a position. XOR cancels equal pairs, making it useful when every value except one occurs twice. For positive x, x AND (x − 1) removes its lowest set bit.",
+    "questions": [
+      {
+        "prompt": "What is 6 XOR 9 XOR 6?",
+        "choices": [
+          "0",
+          "15",
+          "9"
+        ],
+        "answer": 2,
+        "explanation": "XOR is associative and commutative. The two sixes cancel to zero, leaving 9."
+      },
+      {
+        "prompt": "What is 12 AND 11 in binary?",
+        "choices": [
+          "1100",
+          "1000",
+          "0011"
+        ],
+        "answer": 1,
+        "explanation": "1100 AND 1011 keeps only the high bit. The lower set bit of 12 disappears."
+      }
+    ]
+  },
+  "Matrix": {
+    "summary": "Treat row and column bounds separately, especially for rectangular input. A transpose swaps coordinates. For a square matrix, transpose and then reverse each row to rotate clockwise in place.",
+    "questions": [
+      {
+        "prompt": "A matrix has 2 rows and 5 columns. Which zero-based cell is valid?",
+        "choices": [
+          "(2, 4)",
+          "(1, 5)",
+          "(1, 4)"
+        ],
+        "answer": 2,
+        "explanation": "Rows end at 1 and columns end at 4. Each dimension has its own exclusive upper bound."
+      },
+      {
+        "prompt": "Where does the top-left cell of a 3 × 3 matrix move after a clockwise quarter turn?",
+        "choices": [
+          "Top right",
+          "Bottom left",
+          "Bottom right"
+        ],
+        "answer": 0,
+        "explanation": "Transposing leaves the top-left corner fixed. Reversing its row then moves it to the right edge."
+      }
+    ]
+  },
+  "Linked List": {
+    "summary": "Save the next node before rewiring a link. A dummy head simplifies edits at the front. For cycle detection, move one pointer by one link and another by two, checking that both fast steps are safe.",
+    "questions": [
+      {
+        "prompt": "While reversing A → B → C, what must you keep before setting B.next to A?",
+        "choices": [
+          "The length of the list",
+          "A reference to C",
+          "The value inside A"
+        ],
+        "answer": 1,
+        "explanation": "B.next is the route to the unprocessed suffix. Saving C lets the reversal continue after that route changes."
+      },
+      {
+        "prompt": "Why do slow and fast pointers eventually meet inside a cycle?",
+        "choices": [
+          "Fast always stops at the tail",
+          "Fast gains one position per round",
+          "Slow eventually changes direction"
+        ],
+        "answer": 1,
+        "explanation": "Once both are in the cycle, their relative position advances by one modulo the cycle length and must reach zero."
+      }
+    ]
+  },
+  "Stacks": {
+    "summary": "A stack exposes the latest unresolved item. For matching brackets, check the top before popping. For next-greater queries, keep unresolved indices in decreasing value order and pop smaller values as a larger one arrives.",
+    "questions": [
+      {
+        "prompt": "After reading an opening parenthesis and then an opening square bracket, which closing symbol must come first?",
+        "choices": [
+          ")",
+          "}",
+          "]"
+        ],
+        "answer": 2,
+        "explanation": "The opening square bracket is the most recent unmatched opener, so it must close first."
+      },
+      {
+        "prompt": "In [4, 2, 5], which values get their next greater element when 5 arrives?",
+        "choices": [
+          "Both 2 and 4",
+          "Only 2",
+          "Only 4"
+        ],
+        "answer": 0,
+        "explanation": "Pop 2 first. The newly exposed 4 is also smaller than 5, and no earlier value after 4 was greater."
+      }
+    ]
+  },
+  "Queues": {
+    "summary": "A FIFO queue processes the earliest arrival first. For window maxima, a deque holds candidate indices in decreasing value order. Expire old indices at the front and remove dominated candidates from the back.",
+    "questions": [
+      {
+        "prompt": "Enqueue A and B, dequeue once, then enqueue C. Who leaves next?",
+        "choices": [
+          "A",
+          "C",
+          "B"
+        ],
+        "answer": 2,
+        "explanation": "The first removal takes A. B was waiting before C arrived and remains at the front."
+      },
+      {
+        "prompt": "A maximum deque holds values [9, 5, 3]. With no expiry, what remains after 6 arrives?",
+        "choices": [
+          "[6]",
+          "[9, 6]",
+          "[9, 5, 3, 6]"
+        ],
+        "answer": 1,
+        "explanation": "The newer 6 outlasts and exceeds 5 and 3. The older 9 still wins until it expires."
+      }
+    ]
+  },
+  "Backtracking": {
+    "summary": "Build a partial solution, try a legal choice, recurse and undo the choice before exploring a sibling. Save a copy of a mutable path at a solution. Prune only when no extension can succeed.",
+    "questions": [
+      {
+        "prompt": "A path is [A, B]. After exploring B, what path should be ready before choosing sibling C?",
+        "choices": [
+          "[A]",
+          "[A, B]",
+          "[]"
+        ],
+        "answer": 0,
+        "explanation": "Undo just the last choice. The common prefix A belongs to both branches."
+      },
+      {
+        "prompt": "When is pruning a partial sum above the target always safe for exact subset sum?",
+        "choices": [
+          "The numbers are distinct",
+          "All remaining numbers are nonnegative",
+          "The target is positive"
+        ],
+        "answer": 1,
+        "explanation": "With nonnegative choices the sum cannot decrease. A remaining negative number could otherwise close the gap."
+      }
+    ]
+  },
+  "Divide and Conquer": {
+    "summary": "Split a problem into smaller independent pieces and combine their results. Merge sort spends linear work per level across logarithmically many levels. Quicksort depends on how evenly each pivot divides the input.",
+    "questions": [
+      {
+        "prompt": "Two sorted halves have n elements in total. How much time does a standard merge into a fresh array take?",
+        "choices": [
+          "Θ(log n)",
+          "Θ(n)",
+          "Θ(n²)"
+        ],
+        "answer": 1,
+        "explanation": "Each comparison advances a pointer and every element is written once, including the final leftover run."
+      },
+      {
+        "prompt": "Quicksort repeatedly splits n items into 0 and n − 1 remaining items. What is the total partition time?",
+        "choices": [
+          "Θ(n²)",
+          "Θ(n log n)",
+          "Θ(n)"
+        ],
+        "answer": 0,
+        "explanation": "The partition scans shrink by only one item each time. Their lengths sum to a quadratic series."
+      }
+    ]
+  },
+  "Binary Tree": {
+    "summary": "Use preorder to pass information downward and postorder to combine child results. A queue visits one level at a time. In a strict binary search tree, every descendant must obey the bounds inherited from its ancestors.",
+    "questions": [
+      {
+        "prompt": "Which traversal makes child heights available before computing the parent height?",
+        "choices": [
+          "Preorder",
+          "Level order from the root",
+          "Postorder"
+        ],
+        "answer": 2,
+        "explanation": "Postorder finishes both subtrees before visiting their parent, so both heights are ready."
+      },
+      {
+        "prompt": "Root 10 has left child 5, whose right child is 12. Is this a valid strict BST?",
+        "choices": [
+          "Yes, 12 exceeds 5",
+          "No, 12 exceeds the inherited upper bound",
+          "No, 5 needs two children"
+        ],
+        "answer": 1,
+        "explanation": "Everything in the left subtree of 10 must be smaller than 10, even when it lies to the right of 5."
+      }
+    ]
+  },
+  "Tries": {
+    "summary": "A trie shares paths for common prefixes. Follow one edge per character and mark complete words explicitly. With constant-time child lookup, searching a length-L key takes O(L) time regardless of the number of stored words.",
+    "questions": [
+      {
+        "prompt": "Only cart is stored. What does a lookup for car find?",
+        "choices": [
+          "A complete word",
+          "A missing path",
+          "A prefix only"
+        ],
+        "answer": 2,
+        "explanation": "The path c → a → r exists, but only the node after t has a word-end marker."
+      },
+      {
+        "prompt": "After inserting cat, how many new character nodes does inserting car require?",
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "The c and a nodes are shared. Only the branch for r is new."
+      }
+    ]
+  },
+  "Heaps and Priority Queues": {
+    "summary": "A heap exposes one extreme without fully sorting its contents. To keep the k largest values, use a min-heap of size k and discard its smallest overflow. For merging sorted runs, keep one head per active run.",
+    "questions": [
+      {
+        "prompt": "A min-heap holds the largest three values so far, {4, 7, 9}. Which value leaves when 6 arrives?",
+        "choices": [
+          "4",
+          "6",
+          "9"
+        ],
+        "answer": 0,
+        "explanation": "The smallest of the four candidates is 4. Removing it leaves 6, 7 and 9."
+      },
+      {
+        "prompt": "After extracting the smallest head from sorted run B, which run should supply the replacement if available?",
+        "choices": [
+          "The longest run",
+          "The run with the largest head",
+          "B"
+        ],
+        "answer": 2,
+        "explanation": "Other runs still have their heads in the heap. Only B has exposed a new candidate."
+      }
+    ]
+  },
+  "Intervals": {
+    "summary": "Sort by start to merge overlaps and carry the farthest end seen in the current group. Decide whether endpoints count before comparing them. For maximum unweighted selection, sort by finish time instead.",
+    "questions": [
+      {
+        "prompt": "Merge closed intervals [1, 8] and [3, 5]. What survives?",
+        "choices": [
+          "[1, 5]",
+          "[1, 8]",
+          "[3, 8]"
+        ],
+        "answer": 1,
+        "explanation": "The second interval is nested inside the first. Taking the maximum end avoids shortening the covered range."
+      },
+      {
+        "prompt": "How many rooms do meetings [1, 3) and [3, 5) need?",
+        "choices": [
+          "2",
+          "0",
+          "1"
+        ],
+        "answer": 2,
+        "explanation": "The first meeting releases the room at 3. Its excluded endpoint allows immediate reuse."
+      }
+    ]
+  },
+  "Greedy": {
+    "summary": "A greedy algorithm commits to a local choice. Justify it by showing that an optimal solution can adopt that choice without losing value. Test the rule against small counterexamples when costs or weights change.",
+    "questions": [
+      {
+        "prompt": "To attend the most nonoverlapping unweighted talks, which first choice is always safe?",
+        "choices": [
+          "Earliest finish",
+          "Earliest start",
+          "Shortest duration"
+        ],
+        "answer": 0,
+        "explanation": "Replacing the first talk of an optimal schedule with one ending no later leaves room for every later talk."
+      },
+      {
+        "prompt": "With unlimited coins 1, 3 and 4, which amount exposes a failure of taking the largest fitting coin first?",
+        "choices": [
+          "4",
+          "6",
+          "7"
+        ],
+        "answer": 1,
+        "explanation": "Greedy uses 4 + 1 + 1 for 6. Two coins of 3 do better."
+      }
+    ]
+  },
+  "Data Structure Design": {
+    "summary": "Write down the time target for each operation and the invariant shared by your structures. An LRU cache maps keys to linked nodes for fast lookup and recency updates. Every eviction must update both structures.",
+    "questions": [
+      {
+        "prompt": "A capacity-two LRU cache inserts A, inserts B, reads A, then inserts C. Which key leaves?",
+        "choices": [
+          "A",
+          "B",
+          "C"
+        ],
+        "answer": 1,
+        "explanation": "Reading A refreshes its recency. B becomes the least recently used key when space is needed."
+      },
+      {
+        "prompt": "A randomized set deletes by moving the final array element into a hole. What else must change for that moved element?",
+        "choices": [
+          "Its stored value",
+          "Its hash function",
+          "Its index in the map"
+        ],
+        "answer": 2,
+        "explanation": "Future lookups must point to the new slot. The previous last index disappears when the array shrinks."
+      }
+    ]
+  },
+  "Graphs I: Traversal": {
+    "summary": "Mark vertices when discovered to avoid duplicate work. BFS explores unweighted distances in layers. DFS follows a branch deeply and can track the active path for directed cycle detection. Restart from unseen vertices to cover disconnected components.",
+    "questions": [
+      {
+        "prompt": "An unweighted graph has edges S–A, A–T and S–T. What distance does BFS assign T from S?",
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "The direct edge reaches T in the first layer. The path through A is longer."
+      },
+      {
+        "prompt": "During directed DFS, which edge proves a cycle?",
+        "choices": [
+          "An edge to a finished vertex",
+          "An edge to a new vertex",
+          "An edge to an active ancestor"
+        ],
+        "answer": 2,
+        "explanation": "The ancestor already has a directed path down to the current vertex. The return edge closes that path."
+      }
+    ]
+  },
+  "Graphs II: Paths and Connectivity": {
+    "summary": "Use topological order for acyclic dependencies. Dijkstra finalizes shortest distances with nonnegative edge weights. Union-find tracks component membership, letting Kruskal skip edges that would create cycles.",
+    "questions": [
+      {
+        "prompt": "Why might Dijkstra finalize a distance too early when a negative edge exists?",
+        "choices": [
+          "The graph must be disconnected",
+          "A later path can lower a settled distance",
+          "Every negative edge creates a cycle"
+        ],
+        "answer": 1,
+        "explanation": "A costly prefix followed by a negative edge can beat a route already removed from the priority queue."
+      },
+      {
+        "prompt": "Kruskal considers an edge whose endpoints have the same union-find representative. What should happen?",
+        "choices": [
+          "Skip it",
+          "Always add it",
+          "Reset the components"
+        ],
+        "answer": 0,
+        "explanation": "The chosen edges already connect those endpoints. Adding another link would form a cycle."
+      }
+    ]
+  },
+  "Graphs III: Advanced": {
+    "summary": "An Euler trail uses each edge once. Strongly connected components group directed vertices that can reach one another. In a simple undirected DFS tree, an edge to a child is a bridge if that subtree cannot reach the parent or higher without it.",
+    "questions": [
+      {
+        "prompt": "A connected undirected graph has exactly two odd-degree vertices. Where must an Euler trail start?",
+        "choices": [
+          "At any even vertex",
+          "At either odd vertex",
+          "At the highest-degree vertex only"
+        ],
+        "answer": 1,
+        "explanation": "Every interior visit pairs an arrival with a departure. Only the two endpoints can have unmatched edges."
+      },
+      {
+        "prompt": "In a simple undirected DFS, parent discovery time is 4 and child low-link value is 4. Is their tree edge a bridge?",
+        "choices": [
+          "Yes, equality proves a bridge",
+          "No, the subtree can reach the parent another way",
+          "Yes, every tree edge is a bridge"
+        ],
+        "answer": 1,
+        "explanation": "A low-link equal to the parent time means an alternate route reaches the parent. A bridge requires a strictly greater value."
+      }
+    ]
+  },
+  "DP Foundations and 1-D DP": {
+    "summary": "Define what one state means before writing a recurrence. Set base cases and fill states only after their dependencies are ready. If only two prior values are needed, keep a rolling pair unless you need the full history.",
+    "questions": [
+      {
+        "prompt": "You may climb one or two steps at a time. How many ordered ways reach step 4 from step 0?",
+        "choices": [
+          "5",
+          "4",
+          "8"
+        ],
+        "answer": 0,
+        "explanation": "There is one empty climb and one way to reach step 1. Adding the two previous counts gives 2, 3 and then 5."
+      },
+      {
+        "prompt": "Each new value uses only the previous two. What extra space suffices to return just the final value with fixed-size numbers?",
+        "choices": [
+          "Θ(n)",
+          "Θ(n²)",
+          "O(1)"
+        ],
+        "answer": 2,
+        "explanation": "Keep two values and replace the older one after computing the next. The number of live slots stays fixed."
+      }
+    ]
+  },
+  "Knapsack": {
+    "summary": "For each capacity, compare skipping an item with taking it and using the remaining capacity. In a one-dimensional table, descending capacity preserves the previous item layer for 0/1 choices. Ascending capacity permits reuse.",
+    "questions": [
+      {
+        "prompt": "One item weighs 2 and is worth 3. With capacity 4 and a single copy, what is the best value?",
+        "choices": [
+          "6",
+          "3",
+          "0"
+        ],
+        "answer": 1,
+        "explanation": "The item fits once. Spare capacity does not create a second copy."
+      },
+      {
+        "prompt": "With unlimited copies, why scan capacities upward for each item?",
+        "choices": [
+          "It prevents using the item twice",
+          "It sorts the item weights",
+          "Smaller capacities can already include this item"
+        ],
+        "answer": 2,
+        "explanation": "The state at capacity c − weight has already been updated in this pass. Adding another copy is legal."
+      }
+    ]
+  },
+  "State Machine DP": {
+    "summary": "Represent each legal situation at the end of a step as a state. Draw allowed transitions and attach their costs or rewards. Start impossible states at an unreachable value and compute the next layer from the previous one.",
+    "questions": [
+      {
+        "prompt": "Stock prices are 5 then 8. Starting with zero cash, what is the best cash after buying once and selling once?",
+        "choices": [
+          "3",
+          "8",
+          "13"
+        ],
+        "answer": 0,
+        "explanation": "Buying moves cash to −5 in the holding state. Selling adds 8, leaving 3."
+      },
+      {
+        "prompt": "A sale forces one full day without buying. What distinction must the next decision remember?",
+        "choices": [
+          "Whether a cooldown is active",
+          "Only the highest price seen",
+          "Only the number of days remaining"
+        ],
+        "answer": 0,
+        "explanation": "Two states with no stock can have different legal actions. Separating cooldown from ready prevents an early purchase."
+      }
+    ]
+  },
+  "Longest Increasing Subsequence": {
+    "summary": "For each length, keep the smallest possible tail of a strictly increasing subsequence. Replace the first tail at least as large as the new value, or append if none qualifies. The tails give the length in O(n log n) time.",
+    "questions": [
+      {
+        "prompt": "What is the strict LIS length of [2, 2, 2]?",
+        "choices": [
+          "2",
+          "3",
+          "1"
+        ],
+        "answer": 2,
+        "explanation": "Equal values replace the same tail. They cannot extend a strictly increasing sequence."
+      },
+      {
+        "prompt": "Tails are [2, 5, 9]. What happens when 4 arrives?",
+        "choices": [
+          "[2, 5, 9, 4]",
+          "[2, 4, 9]",
+          "[4, 5, 9]"
+        ],
+        "answer": 1,
+        "explanation": "The first tail at least 4 is 5. A smaller length-two tail makes future extensions easier."
+      }
+    ]
+  },
+  "String DP": {
+    "summary": "Use prefix lengths as coordinates so row and column zero represent empty strings. For longest common subsequence, matching final characters extend the diagonal. On mismatch, try discarding either final character and keep the better result.",
+    "questions": [
+      {
+        "prompt": "What is the longest common subsequence length of abc and ac?",
+        "choices": [
+          "1",
+          "3",
+          "2"
+        ],
+        "answer": 2,
+        "explanation": "The letters a and c appear in order in both strings. A subsequence can skip b."
+      },
+      {
+        "prompt": "With unit insertion, deletion and substitution costs, what is the edit distance from the empty string to cat?",
+        "choices": [
+          "3",
+          "0",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "Each insertion adds one character. Three insertions are necessary and sufficient, giving the base row of the table."
+      }
+    ]
+  },
+  "Grid DP": {
+    "summary": "Let each cell summarize paths ending there. With only right and down moves, combine the cell above and the one to the left. Count paths by adding, or minimize cost by choosing the cheaper predecessor and adding the current cost.",
+    "questions": [
+      {
+        "prompt": "How many right/down paths connect opposite corners of a 2 × 3 grid from top left to bottom right?",
+        "choices": [
+          "6",
+          "3",
+          "2"
+        ],
+        "answer": 1,
+        "explanation": "Each path has two right moves and one down move. The down move can occupy any of three positions."
+      },
+      {
+        "prompt": "In a rolling path-count row, what should happen at a blocked cell?",
+        "choices": [
+          "Keep the previous row’s count",
+          "Set its slot to zero",
+          "Copy the left count"
+        ],
+        "answer": 1,
+        "explanation": "No path can end on the obstacle. Clearing the slot also prevents stale paths flowing into the next row."
+      }
+    ]
+  },
+  "Interval and Partition DP": {
+    "summary": "Define a state over a contiguous range or a prefix. Try each legal split, combine the solved pieces and include the cost of joining them. Fill shorter intervals first when both child intervals are smaller.",
+    "questions": [
+      {
+        "prompt": "A split puts index k in the left side of inclusive range [i, j]. Which two pieces cover it exactly?",
+        "choices": [
+          "[i, k] and [k, j]",
+          "[i, k − 1] and [k + 1, j]",
+          "[i, k] and [k + 1, j]"
+        ],
+        "answer": 2,
+        "explanation": "The first piece ends at k and the next starts at its successor. Overlap double-counts k and a gap loses it."
+      },
+      {
+        "prompt": "Merging adjacent piles costs their combined size. What is the minimum total for [1, 2, 3]?",
+        "choices": [
+          "9",
+          "11",
+          "6"
+        ],
+        "answer": 0,
+        "explanation": "Merge 1 and 2 for 3, then pay 6 for the final merge. Starting with 2 and 3 would cost 5 + 6."
+      }
+    ]
+  },
+  "Advanced DP": {
+    "summary": "Keep exactly the history that changes future choices. A bitmask records a visited subset, tree DP combines child states, and a tight flag in digit DP records whether the prefix still matches the upper bound.",
+    "questions": [
+      {
+        "prompt": "For a route visiting each city once, why store the last city alongside the visited mask?",
+        "choices": [
+          "The mask cannot count cities",
+          "The last city determines the entire route",
+          "The next travel cost depends on the endpoint"
+        ],
+        "answer": 2,
+        "explanation": "Two routes can visit the same subset and finish in different places. Their prices for reaching the next city can differ."
+      },
+      {
+        "prompt": "Counting numbers up to 527, you choose 4 as the hundreds digit. Which tens digits are allowed by the bound?",
+        "choices": [
+          "0 through 2",
+          "0 through 9",
+          "Only 2"
+        ],
+        "answer": 1,
+        "explanation": "Every 4xx number is below 527. Once the prefix is smaller, the remaining positions are unrestricted by the bound."
+      }
+    ]
+  },
+  "Math and Geometry": {
+    "summary": "Euclid’s algorithm replaces (a, b) with (b, a mod b) until b is zero. For orientation, take the signed cross product of two vectors from the same point. Use wide intermediates for coordinate products.",
+    "questions": [
+      {
+        "prompt": "What is gcd(48, 18)?",
+        "choices": [
+          "6",
+          "12",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "The successive remainders are 12, 6 and 0. The last nonzero remainder is the greatest common divisor."
+      },
+      {
+        "prompt": "In standard Cartesian coordinates, turn from (1, 0) to (0, 1) about the origin. What is the cross product’s sign?",
+        "choices": [
+          "Negative",
+          "Positive",
+          "Zero"
+        ],
+        "answer": 1,
+        "explanation": "Compute 1 × 1 − 0 × 0 = 1. A positive sign indicates a counterclockwise turn."
+      }
+    ]
+  },
+  "String Matching": {
+    "summary": "KMP stores the longest proper prefix that is also a suffix for each pattern prefix. On mismatch it reuses that overlap without rewinding the text. Rolling hashes can quickly filter candidates, but collisions require care.",
+    "questions": [
+      {
+        "prompt": "What is the longest proper prefix of abab that is also a suffix?",
+        "choices": [
+          "abab",
+          "ab",
+          "aba"
+        ],
+        "answer": 1,
+        "explanation": "The whole string is excluded by proper. The first and last two characters are both ab."
+      },
+      {
+        "prompt": "A rolling hash matches the pattern hash. What guarantees an exact match?",
+        "choices": [
+          "Compare the actual characters",
+          "Accept the hash alone",
+          "Check only the first character"
+        ],
+        "answer": 0,
+        "explanation": "Different windows can share a hash. Character comparison resolves such collisions."
+      }
+    ]
+  },
+  "Advanced Data Structures": {
+    "summary": "A Fenwick tree combines prefix blocks for logarithmic point updates and prefix sums. A segment tree stores aggregates over nested ranges. Lazy propagation records pending range updates so descendants can be updated when needed.",
+    "questions": [
+      {
+        "prompt": "A one-based Fenwick tree reports prefix sums S(5) = 19 and S(2) = 7. What is the sum over indices 3 through 5?",
+        "choices": [
+          "26",
+          "7",
+          "12"
+        ],
+        "answer": 2,
+        "explanation": "The first two entries appear in both prefixes. Subtracting 7 from 19 cancels them."
+      },
+      {
+        "prompt": "A segment tree node covers four values with sum 10. Adding 3 to every covered value changes its sum to what?",
+        "choices": [
+          "13",
+          "22",
+          "40"
+        ],
+        "answer": 1,
+        "explanation": "Each of four entries gains 3. Update the sum by 4 × 3 and record the pending increment for descendants."
+      }
+    ]
+  },
+  "Advanced Algorithms": {
+    "summary": "A sweep line turns intervals into sorted start and end events. Track the active count between coordinates and group ties according to endpoint rules. For covered length, add a gap whenever the preceding span was active.",
+    "questions": [
+      {
+        "prompt": "What is the total covered length of [1, 4) and [3, 6)?",
+        "choices": [
+          "6",
+          "3",
+          "5"
+        ],
+        "answer": 2,
+        "explanation": "The union runs from 1 to 6. The shared span from 3 to 4 contributes only once."
+      },
+      {
+        "prompt": "For half-open meetings, which event comes first at a tie when recording the peak after each event?",
+        "choices": [
+          "End before start",
+          "Start before end",
+          "Count both as starts"
+        ],
+        "answer": 0,
+        "explanation": "A meeting ending at t has already released its room at t. Processing the end first avoids a false overlap."
+      }
+    ]
+  },
+  "Interview Skills": {
+    "summary": "Clarify constraints and walk through an example aloud. Explain why each step preserves the intended result, then state time and space costs. Save time to trace a boundary case and an ordinary case before finishing.",
+    "questions": [
+      {
+        "prompt": "A prompt asks for a pair of values, but duplicates are possible. Which clarification most directly affects correctness?",
+        "choices": [
+          "Can the same index be used twice?",
+          "Should the result be printed on one line?",
+          "Should the example be traced in a table?"
+        ],
+        "answer": 0,
+        "explanation": "The answer determines whether a lone 4 may satisfy target 8 and whether to look up the complement before inserting 4."
+      },
+      {
+        "prompt": "A search must return the first occurrence. Which test best distinguishes that requirement from finding any occurrence?",
+        "choices": [
+          "Search for 5 in [5]",
+          "Search for 5 in [1, 3]",
+          "Search for 5 in [5, 5, 5]"
+        ],
+        "answer": 2,
+        "explanation": "Several indices match, but only index zero is correct. A search that stops at the middle match fails this case."
+      }
+    ]
+  }
+}

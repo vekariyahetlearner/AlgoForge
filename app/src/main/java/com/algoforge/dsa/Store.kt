@@ -109,6 +109,7 @@ abstract class AlgoDatabase : RoomDatabase() {
 }
 
 class AlgoForgeApplication : Application() {
+    val leetCode by lazy { LeetCodeAccount(this) }
     val database: AlgoDatabase by lazy {
         Room.databaseBuilder(this, AlgoDatabase::class.java, "algoforge.db")
             .addMigrations(AlgoDatabase.MIGRATION_1_2)

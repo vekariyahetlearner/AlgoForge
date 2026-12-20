@@ -34,8 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -48,8 +46,14 @@ import kotlinx.coroutines.withContext
 
 internal fun Context.external(url: String) {
     if (!url.startsWith("https://")) return
-    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    catch (_: ActivityNotFoundException) { Toast.makeText(this,"No browser available",Toast.LENGTH_SHORT).show() }
+    val uri = Uri.parse(url)
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, uri))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this,"No browser available",Toast.LENGTH_SHORT).show()
+        return
+    }
+    (applicationContext as AlgoForgeApplication).leetCode.onLinkOpened(uri)
 }
 
 internal data class Chapter(val name: String,val start: Int,val end: Int)
@@ -68,6 +72,9 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
     val chapters = remember(blocks) { chapters(blocks) }
     val context = LocalContext.current
     val initial = remember { (openAt ?: (vm.position(lesson)-1)).coerceIn(0,blocks.lastIndex) }
+    val tools = vm.readingTools
+    var settings by rememberSaveable { mutableStateOf(false) }
+    var offset by rememberSaveable { mutableIntStateOf(if (openAt == null) vm.readingOffset(lesson.id) else 0) }
     var section by rememberSaveable { mutableIntStateOf(chapters.indexOfLast { it.start<=initial }) }
     var anchor by rememberSaveable { mutableIntStateOf(initial) }
     var contents by rememberSaveable { mutableStateOf(false) }
@@ -77,22 +84,56 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
     val next = topic.lessons.getOrNull(topic.lessons.indexOf(lesson)+1)
     LaunchedEffect(lesson.id) { vm.opened("article/${lesson.id}") }
     val list = rememberSaveable(section, saver=LazyListState.Saver) {
-        LazyListState((anchor-chapter.start).coerceAtLeast(0))
+        LazyListState((anchor-chapter.start).coerceAtLeast(0), offset)
+    }
+    val chapterId = "${lesson.id}/${chapter.start}"
+    val complete = chapterId in tools.completedAt
+    fun savePosition() {
+        vm.rememberPosition(lesson.id, 1 + chapter.start + list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     }
     LaunchedEffect(list) {
-        snapshotFlow { list.firstVisibleItemIndex }.collect {
-            vm.rememberPosition(lesson.id,1+minOf(chapter.end-1,chapter.start+it))
+        snapshotFlow {
+            if (list.isScrollInProgress) null else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
+        }.collect { if (it != null) savePosition() }
+    }
+    DisposableEffect(list) { onDispose { savePosition() } }
+    val remaining = remember(blocks) {
+        val words = IntArray(blocks.size + 1)
+        val word = Regex("""\S+""")
+        for (i in blocks.indices.reversed()) {
+            val block = blocks[i]
+            val body = when (block.type) {
+                "figure", "link" -> block.label
+                "table" -> block.rows.flatten().joinToString(" ")
+                else -> block.text
+            }
+            words[i] = words[i + 1] + word.findAll(body).count()
+        }
+        words
+    }
+    val progress by remember(list) {
+        derivedStateOf {
+            val layout = list.layoutInfo
+            val bottom = layout.visibleItemsInfo.lastOrNull()
+            val index = (chapter.start + (bottom?.index ?: 0)).coerceIn(blocks.indices)
+            val fraction = if (bottom == null) 0f else
+                ((layout.viewportEndOffset - bottom.offset).toFloat() / bottom.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+            val left = remaining[index] - ((remaining[index] - remaining[index + 1]) * fraction).toInt()
+            val percent = if (remaining[0] == 0) 0 else ((remaining[0] - left) * 100 / remaining[0])
+            percent to remainingMinutes(left)
         }
     }
     fun jump(index: Int) {
         val target = chapters.indexOfLast { it.start<=index }
+        offset=0
         anchor=index
         if (target==section) scope.launch { list.scrollToItem(index-chapter.start) }
         else section=target
         contents=false
     }
     var activeDeck by remember { mutableStateOf<String?>(null) }
-    if (contents) ChapterMenu(chapters,blocks,section,{ contents=false },::jump)
+    if (settings) ReadingSettings(tools) { settings=false }
+    if (contents) ChapterMenu(chapters,blocks,section,lesson.id,tools,{ contents=false },::jump)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp),
             verticalAlignment=Alignment.CenterVertically) {
@@ -102,41 +143,64 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
                 Text(lesson.title,fontSize=15.sp,lineHeight=20.sp,color=Ink,
                     fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
+            AskButton(beforeOpen={ activeDeck=null }) {
+                val visible = blocks.subList(chapter.start,chapter.end)
+                lessonHelp(lesson,chapter.name,visible,list.firstVisibleItemIndex.coerceIn(visible.indices))
+            }
+            RoundAction(Icons.Outlined.TextFields,"Reading settings") { settings=true }
             RoundAction(Icons.Outlined.FormatListBulleted,"Search contents",Yellow) { contents=true }
         }
         Box(Modifier.padding(horizontal=18.dp).fillMaxWidth().height(10.dp).plate(Paper,8)) {
-            LinearProgressIndicator(progress={
-                val bottom=list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                minOf(chapter.end, chapter.start+bottom+1).toFloat()/blocks.size
-            },modifier=Modifier.fillMaxSize(),color=Mint,trackColor=Paper,drawStopIndicator={})
+            LinearProgressIndicator(progress={ progress.first / 100f },
+                modifier=Modifier.fillMaxSize(),color=DayColors.mint,trackColor=Paper,drawStopIndicator={})
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=4.dp),
+            horizontalArrangement=Arrangement.SpaceBetween) {
+            Meta("${progress.first}% of lesson")
+            Meta(if (progress.second == 0) "End of lesson" else "~${progress.second} min left")
         }
         val visible=blocks.subList(chapter.start,chapter.end)
         LazyColumn(Modifier.fillMaxWidth().weight(1f),list,
             contentPadding=PaddingValues(18.dp,18.dp,18.dp,28.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
             itemsIndexed(visible,key={ i,_ -> chapter.start+i },contentType={ _,b -> b.type }) { i,b ->
                 if (i==0) {
-                    val words = remember(visible) { visible.sumOf { it.text.count { c -> c==' ' } } }
+                    val words = remaining[chapter.start] - remaining[chapter.end]
                     val demos=visible.count { it.type=="deck" }
                     val estimate = "${maxOf(1,(words+199)/200)} min read"
                     Column(Modifier.fillMaxWidth().plate(Mint,18,4).padding(16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Label(if (demos>0) "$estimate   •   $demos demo"+if (demos==1) "" else "s" else estimate)
                         Title(if (chapter.start==0 && b.type!="section") lesson.title else chapter.name,23)
                     }
+                    if (chapter.start == 0) Meta("Tap a paragraph to highlight or add a note.", Modifier.padding(top=12.dp))
                     if (b.type!="section") Spacer(Modifier.height(15.dp))
                 }
                 when (b.type) {
                     "section" -> Unit
-                    "deck" -> Deck(b, playerBounds, !contents && activeDeck==b.label) { activeDeck=it }
+                    "deck" -> Deck(b, playerBounds, tools, ReadingMark(lesson.id, chapter.start+i, "animation"),
+                        !settings && !contents && activeDeck==b.label) { activeDeck=it }
                     "link" -> StudyLink(vm.course.title(b.text) ?: b.label,"",
                         if (b.text.startsWith("article/")) Icons.Outlined.MenuBook else Icons.Outlined.Code) {
                         if (b.text.startsWith("https:")) context.external(b.text) else nav.navigate(b.text)
                     }
-                    else -> StudyBlock(b)
+                    else -> StudyBlock(b, tools, ReadingMark(lesson.id, chapter.start+i, "note"),lesson.title)
                 }
-            }
-            if (section==chapters.lastIndex) item {
-                if (topic.problems.isNotEmpty()) StudyLink("Practice ${topic.name}","${topic.problems.size} problems",
-                    Icons.Outlined.Code) { nav.topic(vm,topic.name) }
+                // Keep the footer in the last block so every scroll anchor maps to course content.
+                if (i == visible.lastIndex) {
+                    Column(Modifier.padding(top=18.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                        Row(Modifier.fillMaxWidth().plate(if (complete) Mint else Yellow, 16, 3)
+                            .clickable { tools.toggleChapter(chapterId) }.padding(14.dp),
+                            verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Icon(if (complete) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint=Ink)
+                            Text(if (complete) "Chapter complete · Undo" else "Mark chapter complete",
+                                color=Ink, fontWeight=FontWeight.Bold)
+                        }
+                        if (section==chapters.lastIndex) {
+                            TopicReviewLink(topic, nav)
+                            if (topic.problems.isNotEmpty()) StudyLink("Practice ${topic.name}","${topic.problems.size} problems",
+                                Icons.Outlined.Code) { nav.topic(vm,topic.name) }
+                        }
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical=9.dp,horizontal=16.dp),
@@ -162,6 +226,7 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
 }
 
 @Composable private fun ChapterMenu(chapters: List<Chapter>, blocks: List<Block>, current: Int,
+                                     lessonId: String, tools: ReadingTools,
                                      close: () -> Unit, jump: (Int) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     val hits = remember(search) {
@@ -198,6 +263,7 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
                         val deck=blocks[index].type=="deck"
                         Row(Modifier.fillMaxWidth().clickable { jump(index) }.padding(vertical=14.dp),
                             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            if ("$lessonId/$index" in tools.completedAt) Icon(Icons.Outlined.CheckCircle,"Chapter complete",tint=Ink)
                             if (deck) Icon(Icons.Outlined.Slideshow,"Demo",tint=Ink)
                             Text(name, modifier=if (index==chapters[current].start) Modifier.background(Yellow) else Modifier, color=Ink,
                                 fontWeight=if (deck) FontWeight.Normal else FontWeight.Bold,maxLines=3,overflow=TextOverflow.Ellipsis)
@@ -215,17 +281,18 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
 }
 
 private val emphasis = Regex("\\*\\*([^*]+)\\*\\*")
-private fun richText(text: String) = buildAnnotatedString {
+private fun richText(text: String, palette: ForgeColors) = buildAnnotatedString {
+    fun inline(value: String) = buildInlineCodeAnnotatedString(value,palette.inlineCode,palette.ink)
     var start=0
     for (m in emphasis.findAll(text)) {
-        append(buildInlineCodeAnnotatedString(text.substring(start, m.range.first)))
-        withStyle(SpanStyle(fontWeight=FontWeight.Bold)) { append(buildInlineCodeAnnotatedString(m.groupValues[1])) }
+        append(inline(text.substring(start, m.range.first)))
+        withStyle(SpanStyle(fontWeight=FontWeight.Bold)) { append(inline(m.groupValues[1])) }
         start=m.range.last+1
     }
-    append(buildInlineCodeAnnotatedString(text.substring(start)))
+    append(inline(text.substring(start)))
 }
 
-@Composable internal fun StudyBlock(b: Block) {
+@Composable internal fun StudyBlock(b: Block, tools: ReadingTools? = null, note: ReadingMark? = null, lessonTitle: String = "") {
     when (b.type) {
         "section" -> Title(b.text,23,Modifier.padding(top=12.dp))
         "heading" -> Title(b.text,18,Modifier.padding(top=6.dp))
@@ -243,7 +310,10 @@ private fun richText(text: String) = buildAnnotatedString {
                     Text(b.label,color=Ink,fontWeight=FontWeight.Black,fontSize=13.sp)
                 }
             }
-            SelectionContainer { Text(remember(b.text) { richText(b.text) }, color=Ink, fontSize=16.sp, lineHeight=25.sp) }
+            val palette = Palette
+            val text = remember(b.text,palette) { richText(b.text,palette) }
+            if (tools != null && note != null) ReadingParagraph(text, tools, note,lessonTitle)
+            else SelectionContainer { Text(text, color=Ink, fontSize=16.sp, lineHeight=25.sp) }
         }
     }
 }
@@ -266,19 +336,18 @@ private fun richText(text: String) = buildAnnotatedString {
 }
 
 @Composable private fun Snippet(b: Block) {
-    val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(1500); copied=false } }
-    Column(Modifier.fillMaxWidth().plate(Ink).padding(horizontal=14.dp)) {
+    Column(Modifier.fillMaxWidth().plate(DayColors.ink).padding(horizontal=14.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(b.label.ifBlank { "Example" },Modifier.weight(1f),color=Mint,fontWeight=FontWeight.Bold)
-            IconButton({ clipboard.setText(AnnotatedString(b.text)); copied=true }) {
-                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,"Copy",tint=Paper)
+            Text(b.label.ifBlank { "Example" },Modifier.weight(1f),color=DayColors.mint,fontWeight=FontWeight.Bold)
+            IconButton(copyAction(b.label,b.text,"Example") { copied=true }) {
+                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,"Copy",tint=DayColors.paper)
             }
         }
         SelectionContainer {
             Text(b.text,Modifier.horizontalScroll(rememberScrollState()).padding(bottom=16.dp),
-                fontSize=13.sp,lineHeight=20.sp,fontFamily=FontFamily.Monospace,color=Paper)
+                fontSize=13.sp,lineHeight=20.sp,fontFamily=FontFamily.Monospace,color=DayColors.paper)
         }
     }
 }
@@ -292,7 +361,7 @@ private fun richText(text: String) = buildAnnotatedString {
         }
     }.value
     if (bitmap == null) { Spacer(Modifier.fillMaxWidth().aspectRatio(2f)); return }
-    Box(Modifier.fillMaxWidth().plate(Ink,14).clickable(onClickLabel="Enlarge diagram") { expanded=true }) {
+    Box(Modifier.fillMaxWidth().plate(DayColors.ink,14).clickable(onClickLabel="Enlarge diagram") { expanded=true }) {
         Image(bitmap,description,Modifier.fillMaxWidth().heightIn(max=420.dp).aspectRatio(bitmap.width.toFloat()/bitmap.height),contentScale=ContentScale.Fit)
     }
     if (expanded) Dialog({ expanded=false },properties=DialogProperties(usePlatformDefaultWidth=false)) {
@@ -302,7 +371,7 @@ private fun richText(text: String) = buildAnnotatedString {
             zoom = (zoom*scale).coerceIn(1f,8f)
             offset = if (zoom==1f) Offset.Zero else offset+pan
         }
-        Box(Modifier.fillMaxSize().background(Ink)) {
+        Box(Modifier.fillMaxSize().background(DayColors.ink)) {
             Image(bitmap,description,Modifier.fillMaxSize().graphicsLayer {
                 scaleX=zoom; scaleY=zoom; translationX=offset.x; translationY=offset.y
             }.transformable(transform))

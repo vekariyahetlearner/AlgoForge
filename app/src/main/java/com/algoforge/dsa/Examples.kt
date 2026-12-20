@@ -26,8 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import org.json.JSONArray
 
-@Composable internal fun ExamplePanel(p: Exercise, examples: List<StudioExample>) {
-    var selected by rememberSaveable(p.id) { mutableIntStateOf(0) }
+@Composable internal fun ExamplePanel(p: Exercise, examples: List<StudioExample>, selected: Int, select: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().plate(Paper,19,4).padding(15.dp), verticalArrangement=Arrangement.spacedBy(13.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Title("Examples",18,Modifier.weight(1f))
@@ -35,7 +34,7 @@ import org.json.JSONArray
                 examples.indices.forEach { i ->
                     val active = i==selected
                     Box(Modifier.plate(if (active) Yellow else Cream,11)
-                        .clickable(onClickLabel="Example ${i+1}") { selected=i }
+                        .clickable(onClickLabel="Example ${i+1}") { select(i) }
                         .sizeIn(minWidth=38.dp,minHeight=38.dp).padding(5.dp), contentAlignment=Alignment.Center) {
                         Text("${i+1}",fontWeight=FontWeight.Black,color=Ink)
                     }

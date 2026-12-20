@@ -1,8 +1,5 @@
 package com.algoforge.dsa
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +49,6 @@ fun RayCodeViewer(
     versionLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     var copied by remember(code) { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showExpanded by remember { mutableStateOf(false) }
@@ -77,11 +72,7 @@ fun RayCodeViewer(
         }
     }
 
-    fun copyCode() {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(fileName, code))
-        copied = true
-    }
+    val copyCode = copyAction("C++",code,fileName) { copied = true }
 
     fun toggleLineHighlight(lineNumber: Int) {
         if (!settings.lineHighlightingEnabled) return
@@ -102,7 +93,7 @@ fun RayCodeViewer(
             RoundAction(Icons.Outlined.Tune,"Code settings",Lavender) { showSettings=true }
             RoundAction(Icons.Outlined.OpenInFull,"Expand code") { showExpanded=true }
             RoundAction(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                if (copied) "Copied" else "Copy C++",if (copied) Mint else Yellow,::copyCode)
+                if (copied) "Copied" else "Copy C++",if (copied) Mint else Yellow,copyCode)
         }
         RayCodeWindowCanvas(
             code=displayCode, totalLineCount=allLines.size, fileName=fileName,
@@ -135,7 +126,7 @@ fun RayCodeViewer(
             onDecreaseFont = { onUpdateSettings { it.copy(fontSizeSp = (it.fontSizeSp - 1f).coerceAtLeast(11f)) } },
             onIncreaseFont = { onUpdateSettings { it.copy(fontSizeSp = (it.fontSizeSp + 1f).coerceAtMost(18f)) } },
             onOpenSettings = { showSettings = true },
-            onCopy = ::copyCode,
+            onCopy = copyCode,
             onDismiss = { showExpanded = false },
         )
     }
@@ -455,12 +446,12 @@ private fun RayCodeExpandedDialog(
                         .matchParentSize()
                         .offset(5.dp, 6.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Ink)
+                        .background(Shadow)
                 )
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .border(2.5.dp, Ink, RoundedCornerShape(22.dp))
+                        .border(2.5.dp, Outline, RoundedCornerShape(22.dp))
                         .clip(RoundedCornerShape(22.dp))
                         .background(Cream)
                 ) {
@@ -504,7 +495,7 @@ private fun RayCodeExpandedDialog(
                         )
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(2.dp).background(Ink))
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Shadow))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     RayCodeWindowCanvas(
                         code = code,
@@ -518,7 +509,7 @@ private fun RayCodeExpandedDialog(
                     )
                 }
                     if (highlightedLines.isNotEmpty()) {
-                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Ink))
+                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Shadow))
                         Row(
                             Modifier.fillMaxWidth().background(Paper).padding(horizontal = 14.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -567,12 +558,12 @@ fun RayCodeSettingsDialog(
                         .matchParentSize()
                         .offset(5.dp, 6.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Ink)
+                        .background(Shadow)
                 )
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .border(2.5.dp, Ink, RoundedCornerShape(22.dp))
+                        .border(2.5.dp, Outline, RoundedCornerShape(22.dp))
                         .clip(RoundedCornerShape(22.dp))
                         .background(Cream)
                 ) {
@@ -590,7 +581,7 @@ fun RayCodeSettingsDialog(
                     }
                     ForgeButton("Done", onDismiss, Paper)
                 }
-                Box(Modifier.fillMaxWidth().height(2.dp).background(Ink))
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Shadow))
 
                 Column(
                     Modifier
@@ -720,7 +711,7 @@ fun RayCodeSettingsDialog(
                             onValueChange = { v -> onUpdateSettings { it.copy(fontSizeSp = v.toInt().toFloat().coerceIn(11f, 18f)) } },
                             valueRange = 11f..18f,
                             steps = 6,
-                            colors = SliderDefaults.colors(thumbColor = Ink, activeTrackColor = Yellow, inactiveTrackColor = Cream),
+                            colors = SliderDefaults.colors(thumbColor = Ink, activeTrackColor = DayColors.yellow, inactiveTrackColor = Cream),
                         )
 
                         SettingsSwitchRow(

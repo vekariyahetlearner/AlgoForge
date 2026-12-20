@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 
 internal fun Exercise.matches(q: String) = title.contains(q, true) || group.contains(q, true) ||
     topic.contains(q,true) || q.trimStart('#').toIntOrNull() == number
-internal fun Exercise.tint() = when (level) { "Easy" -> Mint; "Medium" -> Yellow; else -> Coral }
+@Composable internal fun Exercise.tint() = when (level) { "Easy" -> Mint; "Medium" -> Yellow; else -> Coral }
 internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { it.uppercase() }
 
 @Composable internal fun ProblemRow(vm: AlgoViewModel, nav: NavHostController, p: Exercise, review: Boolean = false,
@@ -45,10 +45,10 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                 Meta("#${p.number}")
                 Chip(p.level, p.tint())
                 if (saved) Icon(Icons.Outlined.Bookmark, "Saved", Modifier.size(17.dp))
-                if (status=="SOLVED") Icon(Icons.Outlined.CheckCircle, "Solved", Modifier.size(19.dp), tint=Color(0xFF19724E))
+                if (status=="SOLVED") Icon(Icons.Outlined.CheckCircle, "Solved", Modifier.size(19.dp), tint=Palette.success)
             }
             Title(p.title, 16)
-            val details = listOfNotNull(status.takeIf { it=="ATTEMPTING" || it=="REVISIT" }?.pretty(),
+            val details = listOfNotNull(vm.manualStatus(p.problemId)?.takeIf { it=="ATTEMPTING" || it=="REVISIT" }?.pretty(),
                 if (planned != null) planned.plannedAt?.let { DateFormat.getDateInstance().format(Date(it)) } ?: "Planned" else null,
                 if (review && vm.notes.any { it.problemId == p.problemId && it.text.isNotBlank() }) "Notes" else null)
             if (details.isNotEmpty()) Meta(details.joinToString("  •  "))
@@ -77,7 +77,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun Browse(vm: AlgoViewModel, nav: NavHostController, review: Boolean = false) {
+@Composable internal fun Browse(vm: AlgoViewModel, nav: NavHostController, review: Boolean = false, pendingOnly: Boolean = false) {
     var q by rememberSaveable { mutableStateOf("") }
     var topic by rememberSaveable { mutableStateOf("") }
     var level by rememberSaveable { mutableStateOf("") }
@@ -87,7 +87,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
     val notes = vm.notes.filter { it.text.isNotBlank() }.map { it.problemId }.toSet()
     val planned = vm.revisions.filter { it.active }.map { it.problemId }.toSet()
     val history = vm.attempts.filter { it.source == "REVISION" }
-    val ids = saved + notes + planned + vm.progress.filter { it.status=="REVISIT" }.map { it.problemId }
+    val ids = if (pendingOnly) pendingIds(vm.revisions, vm.progress.filter { it.status=="REVISIT" }.map { it.problemId }, System.currentTimeMillis()) else saved + notes + planned + vm.progress.filter { it.status=="REVISIT" }.map { it.problemId }
     val all = vm.course.problems
     val list = all.filter { p ->
         val id = p.problemId
@@ -96,6 +96,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
             (topic.isEmpty() || p.topic==topic) && (level.isEmpty() || level==p.level) &&
             (group.isEmpty() || p.group==group) && when (status) {
                 "" -> true
+                "Attempting", "Revisit" -> vm.manualStatus(id)?.pretty()==status
                 "Unsolved" -> s!="SOLVED"
                 "Saved" -> id in saved
                 "Notes" -> id in notes
@@ -113,7 +114,8 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
         verticalArrangement=Arrangement.spacedBy(if (review) 13.dp else 8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Title(if (review) "Review" else "Problems", modifier=Modifier.weight(1f))
+                if (pendingOnly) RoundAction(Icons.Outlined.ArrowBack,"Back") { nav.popBackStack() }
+                Title(if (pendingOnly) "Pending revisions" else if (review) "Review" else "Problems", modifier=Modifier.weight(1f))
                 if (!review) {
                     Chip("C++17",Mint)
                     Spacer(Modifier.width(7.dp))
@@ -124,13 +126,17 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                 }
             }
         }
+        if (review && !pendingOnly) item {
+            ListLink("Saved reading", "${vm.readingTools.savedCount} highlights, notes and animations",
+                Icons.Outlined.AutoStories, Mint) { nav.navigate("savedReading") }
+        }
         if (review && ids.isEmpty()) item {
             ForgeCard(Lavender) {
                 Icon(Icons.Outlined.Bookmarks, null, Modifier.size(36.dp))
-                Title("Your review list is empty", 21, Modifier.padding(vertical=10.dp))
-                Text("Bookmark a problem, write a note or plan a revision to keep it here.")
+                Title(if (pendingOnly) "All caught up" else "No problems saved yet", 21, Modifier.padding(vertical=10.dp))
+                if (!pendingOnly) Text("Bookmark a problem, write a note or plan a revision to keep it here.")
                 Spacer(Modifier.height(14.dp))
-                ForgeButton("Browse problems", { nav.navigate("problems") { popUpTo("roadmap") { saveState=true }; restoreState=true } })
+                ForgeButton("Browse problems", { nav.navigate("problems") { popUpTo("today") { saveState=true }; restoreState=true } })
             }
         } else {
             item {
@@ -164,7 +170,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                     }.heightIn(min=55.dp).padding(horizontal=12.dp,vertical=9.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                         if (vm.statusOf(p.problemId)=="SOLVED")
-                            Icon(Icons.Outlined.CheckCircle,"Solved",Modifier.width(32.dp),tint=Color(0xFF1C7046))
+                            Icon(Icons.Outlined.CheckCircle,"Solved",Modifier.width(32.dp),tint=Palette.success)
                         else Text(p.number.toString().padStart(3,'0'),color=Muted,fontFamily=FontFamily.Monospace,
                             fontSize=12.sp,fontWeight=FontWeight.Bold)
                         Text(p.title,Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=16.sp,lineHeight=21.sp)
@@ -174,7 +180,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                 }
             }
         }
-        if (review && history.isNotEmpty() && !filtered) {
+        if (review && !pendingOnly && history.isNotEmpty() && !filtered) {
             item { Title("Revision history",21) }
             items(history) { attempt ->
                 all.find { it.problemId == attempt.problemId }?.let { p ->
@@ -203,7 +209,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                 Title("$solved / ${vm.placements.size}",36,Modifier.padding(vertical=8.dp))
                 ProgressBar(solved, vm.placements.size)
                 Spacer(Modifier.height(12.dp))
-                Text("${vm.progress.count { it.status!="NOT_STARTED" }} attempted   •   ${vm.attempts.size} attempt" + if (vm.attempts.size==1) "" else "s", fontWeight=FontWeight.Bold)
+                Text("${vm.progress.count { it.status!="NOT_STARTED" }} attempted locally   •   ${vm.attempts.size} attempt" + if (vm.attempts.size==1) "" else "s", fontWeight=FontWeight.Bold)
             }
         }
         item {
@@ -219,7 +225,6 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                     Icons.Outlined.Bolt, Coral) { nav.navigate("challenge") }
             }
         }
-        item { Backup(vm) }
         item { Choices(listOf("Phase","Pattern","Level"),breakdown) { breakdown=it } }
         val sets = when (breakdown) {
             "Phase" -> vm.phases.filter { it.number<8 }.map { it.name to vm.course.problems.filter { p -> p.phase==it.id } }
@@ -245,7 +250,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Backup(vm: AlgoViewModel) {
+@Composable internal fun Backup(vm: AlgoViewModel) {
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportBackup) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restoreUri = it }

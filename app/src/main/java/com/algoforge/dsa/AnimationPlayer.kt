@@ -99,9 +99,9 @@ private enum class Pace(val label: String, val millis: Long) {
 
 private data class Slide(val index: Int, val bitmap: ImageBitmap)
 
-@Composable internal fun Deck(b: Block, playerBounds: DpSize, playing: Boolean, activate: (String?) -> Unit) {
+@Composable internal fun Deck(b: Block, playerBounds: DpSize, tools: ReadingTools, bookmark: ReadingMark, playing: Boolean, activate: (String?) -> Unit) {
     val last = b.captions.lastIndex
-    var target by rememberSaveable(b.label) { mutableIntStateOf(0) }
+    var target by remember(b.label) { mutableIntStateOf(tools.frame(b.label).coerceIn(0, last)) }
     var speed by rememberSaveable { mutableStateOf(Pace.Normal) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val assets = LocalContext.current.assets
@@ -142,6 +142,9 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
         if (!playing && target==last) target=0
         activate(if (playing) null else b.label)
     }
+    LaunchedEffect(slide?.index) {
+        slide?.let { tools.rememberFrame(b.label, it.index) }
+    }
     val index = slide?.index ?: target
     val caption = b.captions[index]
     val controls = @Composable {
@@ -160,7 +163,7 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
     }
     Column(Modifier.fillMaxWidth().plate(Paper,18,4)) {
         Box(Modifier.padding(start=14.dp,end=8.dp,top=7.dp,bottom=7.dp)) { heading() }
-        Box(Modifier.fillMaxWidth().background(Ink).clickable(onClickLabel="View full screen") { expanded=true }
+        Box(Modifier.fillMaxWidth().background(DayColors.ink).clickable(onClickLabel="View full screen") { expanded=true }
             .padding(6.dp), contentAlignment=Alignment.Center) {
             val bitmap = slide?.bitmap
             if (bitmap==null) Box(Modifier.fillMaxWidth().heightIn(max=380.dp).aspectRatio(b.aspect))
@@ -168,7 +171,18 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
                 .aspectRatio(b.aspect))
         }
         Column(Modifier.padding(horizontal=13.dp).padding(top=12.dp,bottom=9.dp)) {
-            Text(caption,fontSize=15.sp,lineHeight=21.sp,color=Ink,modifier=Modifier.heightIn(min=42.dp))
+            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text(caption,fontSize=15.sp,lineHeight=21.sp,color=Ink,modifier=Modifier.weight(1f).heightIn(min=42.dp))
+                AskButton(beforeOpen={ activate(null) }) {
+                    HelpContext(b.text, "Animation step ${index+b.firstStep} of ${last+b.firstStep}\n" +
+                        b.captions.subList((index-2).coerceAtLeast(0),index+1).joinToString("\n"))
+                }
+                val saved = tools[bookmark] != null
+                RoundAction(if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                    if (saved) "Remove animation bookmark" else "Bookmark animation", if (saved) Yellow else Paper) {
+                    tools.save(bookmark, if (saved) null else b.text)
+                }
+            }
             if (!expanded) controls() else Spacer(Modifier.height(96.dp))
         }
     }
@@ -176,7 +190,7 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
         var focus by remember { mutableStateOf(false) }
         // Android 15 may report the entire display to a dialog, including its cutout.
         // Keep the controls inside the same safe area as the underlying reader.
-        BoxWithConstraints(Modifier.size(playerBounds).background(if (focus) Ink else Cream)) {
+        BoxWithConstraints(Modifier.size(playerBounds).background(if (focus) DayColors.ink else Cream)) {
             val landscape = maxWidth>maxHeight && maxWidth>=580.dp
             val panel = @Composable {
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -214,7 +228,7 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
     }
 }
 
-@Composable private fun ZoomSlide(image: ImageBitmap?, caption: String, modifier: Modifier, background: androidx.compose.ui.graphics.Color = Ink, toggle: () -> Unit) {
+@Composable private fun ZoomSlide(image: ImageBitmap?, caption: String, modifier: Modifier, background: androidx.compose.ui.graphics.Color = DayColors.ink, toggle: () -> Unit) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val transform = rememberTransformableState { scale,pan,_ ->
@@ -240,8 +254,8 @@ private data class Slide(val index: Int, val bitmap: ImageBitmap)
     Column {
         Slider(index.toFloat(), { seek(it.roundToInt()) }, Modifier.fillMaxWidth()
             .semantics { contentDescription="Slide position" }, valueRange=0f..last.toFloat(),
-            steps=if (last<=24) last-1 else 0, colors=SliderDefaults.colors(thumbColor=Ink, activeTrackColor=Yellow,
-                inactiveTrackColor=Cream,activeTickColor=Ink,inactiveTickColor=Muted))
+            steps=if (last<=24) last-1 else 0, colors=SliderDefaults.colors(thumbColor=Ink, activeTrackColor=DayColors.yellow,
+                inactiveTrackColor=Cream,activeTickColor=DayColors.ink,inactiveTickColor=Muted))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
             verticalAlignment=Alignment.CenterVertically) {
             IconButton({ seek(0) },Modifier.size(40.dp),enabled=index>0 || playing) {

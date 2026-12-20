@@ -34,6 +34,13 @@ class AlgoViewModel(application: Application) : AndroidViewModel(application) {
     lateinit var course: Course
         private set
     private val readingPrefs = application.getSharedPreferences("course", 0)
+    var appearance by mutableStateOf(readingPrefs.getString("appearance","Light").orEmpty())
+        private set
+    fun setTheme(mode: String) {
+        require(mode in themeChoices)
+        appearance=mode
+        readingPrefs.edit().putString("appearance",mode).apply()
+    }
     var recent by mutableStateOf(readingPrefs.getString("recent", "").orEmpty())
         private set
     fun opened(route: String) {
@@ -42,8 +49,36 @@ class AlgoViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun position(lesson: Reading) = readingPrefs.getInt("reader2/${lesson.id}",
         lesson.migratePosition(readingPrefs.getInt(lesson.id, 0)))
-    fun rememberPosition(id: String, item: Int) = readingPrefs.edit().putInt("reader2/$id", item).apply()
-    private val statuses = androidx.compose.runtime.derivedStateOf { progress.associate { it.problemId to it.status } }
+    val readingTools = ReadingTools(application)
+    val leetCode = (application as AlgoForgeApplication).leetCode
+    internal val sessions = application.getSharedPreferences("study_sessions", 0)
+    var weeklyGoal by mutableStateOf(readingPrefs.getInt("weeklyGoal", 5).coerceIn(1,7))
+        private set
+    fun changeGoal(days: Int) {
+        weeklyGoal = days.coerceIn(1,7)
+        readingPrefs.edit().putInt("weeklyGoal", weeklyGoal).apply()
+    }
+    var quizDays by mutableStateOf(sessions.getStringSet("quizDays", emptySet()).orEmpty())
+        private set
+    fun completedQuiz(topic: String) {
+        quizDays = quizDays + "${java.time.LocalDate.now()}/$topic"
+        sessions.edit().putStringSet("quizDays", quizDays).apply()
+    }
+    fun readingOffset(id: String) = readingPrefs.getInt("offset/$id", 0)
+    fun rememberPosition(id: String, item: Int, offset: Int) {
+        readingPrefs.edit().putInt("reader2/$id", item).putInt("offset/$id", offset).apply()
+    }
+    private val manual = androidx.compose.runtime.derivedStateOf { progress.associate { it.problemId to it.status } }
+    internal fun manualStatus(id: String) = manual.value[id]
+    private val statuses = androidx.compose.runtime.derivedStateOf {
+        val local = manual.value.toMutableMap()
+        val accepted = leetCode.solvedSlugs
+        if (imported && accepted.isNotEmpty()) course.problems.forEach { p ->
+            if (p.leetCodeSlug in accepted)
+                local[p.problemId] = "SOLVED"
+        }
+        local
+    }
 
     init {
         viewModelScope.launch { repo.dao.phases().collect { phases = it } }
