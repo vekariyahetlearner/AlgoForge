@@ -82,8 +82,8 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = FeedPadding, verticalArrangement = FeedGap) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                ForgeLogo()
-                Title("AlgoForge", 27, Modifier.weight(1f))
+                ForgeLogo(if (AppStyle == ForgeStyle.CLASSIC) 42 else 32)
+                Title("AlgoForge", if (AppStyle == ForgeStyle.CLASSIC) 27 else 23, Modifier.weight(1f))
                 RoundAction(Icons.Outlined.Search, "Search the course") { nav.navigate("search") }
             }
         }
@@ -118,8 +118,16 @@ private val phaseIcons = listOf(Icons.Outlined.School, Icons.Outlined.DataArray,
                         }
                     }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(48.dp).plate(if (open) Paper else color, 14), contentAlignment = Alignment.Center) {
-                        Icon(phaseIcons[number], null, Modifier.size(26.dp))
+                    val iconTileColor = if (open) Paper else color
+                    val iconTint = when {
+                        AppStyle == ForgeStyle.STUDIO && iconTileColor == Yellow -> Color(0xFF141418)
+                        AppStyle == ForgeStyle.PIXEL && iconTileColor == Yellow -> Palette.heroInk
+                        AppStyle == ForgeStyle.PIXEL && iconTileColor == Mint -> Palette.secondaryInk
+                        AppStyle == ForgeStyle.PIXEL && iconTileColor == Lavender -> Palette.tertiaryInk
+                        else -> Ink
+                    }
+                    Box(Modifier.size(48.dp).plate(iconTileColor, 14), contentAlignment = Alignment.Center) {
+                        Icon(phaseIcons[number], null, Modifier.size(26.dp), tint = iconTint)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Label(if (number == 0) "Getting started" else "Phase 0$number")

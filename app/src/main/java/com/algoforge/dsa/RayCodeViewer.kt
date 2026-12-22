@@ -1,6 +1,7 @@
 package com.algoforge.dsa
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,12 +20,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -33,6 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -52,7 +62,6 @@ fun RayCodeViewer(
     var copied by remember(code) { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showExpanded by remember { mutableStateOf(false) }
-    var inlineExpanded by remember(code) { mutableStateOf(false) }
     var highlightedLines by remember(code) { mutableStateOf(emptySet<Int>()) }
 
     LaunchedEffect(copied) {
@@ -62,16 +71,8 @@ fun RayCodeViewer(
         }
     }
 
-    val allLines = remember(code) { code.lines() }
-    val isLongCode = allLines.size > 24
-    val displayCode = remember(code, inlineExpanded, isLongCode) {
-        if (isLongCode && !inlineExpanded) {
-            allLines.take(20).joinToString("\n")
-        } else {
-            code
-        }
-    }
-
+    val lineCount = remember(code) { code.lineSequence().count() }
+    val inlineHeight = (LocalConfiguration.current.screenHeightDp * 0.48f).dp.coerceIn(160.dp, 420.dp)
     val copyCode = copyAction("C++",code,fileName) { copied = true }
 
     fun toggleLineHighlight(lineNumber: Int) {
@@ -88,7 +89,7 @@ fun RayCodeViewer(
             verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Chip(versionLabel ?: "C++17",Mint)
-                Text("${allLines.size} lines",color=Muted,fontSize=12.sp,lineHeight=16.sp)
+                Text("$lineCount lines",color=Muted,fontSize=12.sp,lineHeight=16.sp)
             }
             RoundAction(Icons.Outlined.Tune,"Code settings",Lavender) { showSettings=true }
             RoundAction(Icons.Outlined.OpenInFull,"Expand code") { showExpanded=true }
@@ -96,19 +97,14 @@ fun RayCodeViewer(
                 if (copied) "Copied" else "Copy C++",if (copied) Mint else Yellow,copyCode)
         }
         RayCodeWindowCanvas(
-            code=displayCode, totalLineCount=allLines.size, fileName=fileName,
-            settings=settings, highlightedLines=highlightedLines,
-            onToggleHighlight=::toggleLineHighlight, verticalScrollable=false,
+            code = code, totalLineCount = lineCount, fileName = fileName,
+            settings = settings, highlightedLines = highlightedLines,
+            onToggleHighlight = ::toggleLineHighlight, verticalScrollable = true,
+            inlineHeight = inlineHeight,
         )
-        if (isLongCode || highlightedLines.isNotEmpty()) {
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal=8.dp),
-                horizontalArrangement=Arrangement.SpaceBetween) {
-                if (isLongCode) TextButton({ inlineExpanded=!inlineExpanded }) {
-                    Text(if (inlineExpanded) "Collapse" else "Show all ${allLines.size} lines",color=Ink)
-                }
-                if (highlightedLines.isNotEmpty()) TextButton({ highlightedLines=emptySet() }) {
-                    Text("Clear highlights",color=Ink)
-                }
+        if (highlightedLines.isNotEmpty()) {
+            TextButton({ highlightedLines = emptySet() }, Modifier.align(Alignment.End)) {
+                Text("Clear highlights", color = Ink)
             }
         }
     }
@@ -140,6 +136,39 @@ fun RayCodeViewer(
     }
 }
 
+// A long solution owns the gesture through both edges, including any remaining fling.
+// Keep horizontal input available to the code scroller and short snippets transparent.
+internal object CodeScrollBoundary : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        Offset(0f, available.y)
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) =
+        Velocity(0f, available.y)
+}
+
+// Draw on the viewport so the indicators stay pinned while code and line numbers move.
+private fun Modifier.scrollIndicators(vertical: ScrollState, horizontal: ScrollState, color: Color) =
+    drawWithContent {
+        drawContent()
+        fun thumb(state: ScrollState, upright: Boolean) {
+            val max = state.maxValue
+            if (max <= 0 || max == Int.MAX_VALUE || state.viewportSize <= 0) return
+            val viewport = state.viewportSize.toFloat()
+            val inset = 6.dp.toPx()
+            val track = viewport - 2 * inset
+            if (track <= 0) return
+            val length = (track * viewport / (viewport + max)).coerceIn(minOf(22.dp.toPx(), track), track)
+            val pos = inset + (track - length) * state.value / max
+            val start = if (upright) Offset(size.width - 4.dp.toPx(), pos)
+                else Offset(size.width - viewport + pos, size.height - 4.dp.toPx())
+            val end = start + if (upright) Offset(0f, length) else Offset(length, 0f)
+            drawLine(color.copy(alpha = if (state.isScrollInProgress) 0.62f else 0.30f),
+                start, end, 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        thumb(vertical, true)
+        thumb(horizontal, false)
+    }
+
 @Composable
 private fun RayCodeWindowCanvas(
     code: String,
@@ -150,6 +179,7 @@ private fun RayCodeWindowCanvas(
     onToggleHighlight: (Int) -> Unit,
     verticalScrollable: Boolean,
     modifier: Modifier = Modifier,
+    inlineHeight: androidx.compose.ui.unit.Dp? = null,
 ) {
     val theme = settings.theme
     val palette = settings.palette
@@ -173,6 +203,7 @@ private fun RayCodeWindowCanvas(
 
     val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
+    var clippedBottom by remember(code, inlineHeight) { mutableIntStateOf(0) }
     var textLayout by remember(code, settings.fontSizeSp) { mutableStateOf<TextLayoutResult?>(null) }
     val density = LocalDensity.current
     val linesInCode = remember(code) { code.lines() }
@@ -238,7 +269,7 @@ private fun RayCodeWindowCanvas(
                 )
                 .background(palette.windowBackground)
         ) {
-            if (verticalScrollable || settings.showFrameBackground) {
+            if (settings.showFrameBackground || (verticalScrollable && inlineHeight == null)) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -287,9 +318,19 @@ private fun RayCodeWindowCanvas(
 
             // Code body (pinned line-number gutter + horizontally scrollable selectable highlighted code)
             Row(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
+                    .then(if (inlineHeight != null) Modifier.heightIn(max = inlineHeight) else Modifier)
+                    .scrollIndicators(vScroll, hScroll, palette.foreground)
+                    .then(if (inlineHeight != null && vScroll.maxValue > 0)
+                        Modifier.nestedScroll(CodeScrollBoundary).onGloballyPositioned { bounds ->
+                            // A tall problem heading can leave the bottom of this viewport offscreen.
+                            // Give the last line enough travel without shifting the surrounding list.
+                            val bottom = bounds.positionInWindow().y + bounds.size.height
+                            clippedBottom = (bottom - bounds.boundsInWindow().bottom).toInt()
+                                .coerceIn(0, bounds.size.height)
+                        } else Modifier)
                     .then(if (verticalScrollable) Modifier.verticalScroll(vScroll) else Modifier)
+                    .padding(bottom = with(density) { clippedBottom.toDp() })
             ) {
                 if (settings.showLineNumbers) {
                     val layout = textLayout

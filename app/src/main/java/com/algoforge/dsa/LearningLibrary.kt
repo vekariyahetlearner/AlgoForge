@@ -150,9 +150,12 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
             RoundAction(Icons.Outlined.TextFields,"Reading settings") { settings=true }
             RoundAction(Icons.Outlined.FormatListBulleted,"Search contents",Yellow) { contents=true }
         }
-        Box(Modifier.padding(horizontal=18.dp).fillMaxWidth().height(10.dp).plate(Paper,8)) {
+        Box(Modifier.padding(horizontal=18.dp).fillMaxWidth().height(if(AppStyle==ForgeStyle.STUDIO) 5.dp else 10.dp)
+            .clip(RoundedCornerShape(8.dp)).background(Palette.track)) {
             LinearProgressIndicator(progress={ progress.first / 100f },
-                modifier=Modifier.fillMaxSize(),color=DayColors.mint,trackColor=Paper,drawStopIndicator={})
+                modifier=Modifier.fillMaxSize(),
+                color=when(AppStyle) { ForgeStyle.CLASSIC -> DayColors.mint; ForgeStyle.STUDIO -> Palette.success; ForgeStyle.PIXEL -> Palette.cta },
+                trackColor=Palette.track,drawStopIndicator={})
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=4.dp),
             horizontalArrangement=Arrangement.SpaceBetween) {
@@ -160,20 +163,30 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
             Meta(if (progress.second == 0) "End of lesson" else "~${progress.second} min left")
         }
         val visible=blocks.subList(chapter.start,chapter.end)
-        LazyColumn(Modifier.fillMaxWidth().weight(1f),list,
-            contentPadding=PaddingValues(18.dp,18.dp,18.dp,28.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
+        LazyColumn(Modifier.weight(1f).widthIn(max=720.dp).fillMaxWidth().align(Alignment.CenterHorizontally),list,
+            contentPadding=PaddingValues(20.dp,20.dp,20.dp,28.dp)) {
             itemsIndexed(visible,key={ i,_ -> chapter.start+i },contentType={ _,b -> b.type }) { i,b ->
                 if (i==0) {
                     val words = remaining[chapter.start] - remaining[chapter.end]
                     val demos=visible.count { it.type=="deck" }
                     val estimate = "${maxOf(1,(words+199)/200)} min read"
-                    Column(Modifier.fillMaxWidth().plate(Mint,18,4).padding(16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                        Label(if (demos>0) "$estimate   •   $demos demo"+if (demos==1) "" else "s" else estimate)
-                        Title(if (chapter.start==0 && b.type!="section") lesson.title else chapter.name,23)
+                    Column(Modifier.fillMaxWidth().plate(if(AppStyle==ForgeStyle.PIXEL) Palette.heroBg else Mint,18,4).padding(16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Text((if (demos>0) "$estimate   •   $demos demo"+if (demos==1) "" else "s" else estimate).let { if(AppStyle==ForgeStyle.PIXEL) it else it.uppercase() },
+                            color=if(AppStyle==ForgeStyle.PIXEL) Palette.heroMuted else Muted, fontSize=11.sp, fontWeight=FontWeight.Bold, letterSpacing=1.sp)
+                        Text(if (chapter.start==0 && b.type!="section") lesson.title else chapter.name,
+                            color=if(AppStyle==ForgeStyle.PIXEL) Palette.heroInk else Ink,
+                            fontFamily=DisplayFamily, fontWeight=FontWeight.Bold,
+                            fontSize=maxOf(24,tools.fontSize+7).sp, lineHeight=(maxOf(24,tools.fontSize+7)+5).sp)
                     }
                     if (chapter.start == 0) Meta("Tap a paragraph to highlight or add a note.", Modifier.padding(top=12.dp))
-                    if (b.type!="section") Spacer(Modifier.height(15.dp))
+                    Spacer(Modifier.height(20.dp))
                 }
+                Box(Modifier.fillMaxWidth().padding(bottom=when (b.type) {
+                    "section" -> 0.dp
+                    "heading" -> 10.dp
+                    "point" -> 10.dp
+                    else -> 18.dp
+                })) {
                 when (b.type) {
                     "section" -> Unit
                     "deck" -> Deck(b, playerBounds, tools, ReadingMark(lesson.id, chapter.start+i, "animation"),
@@ -184,15 +197,26 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
                     }
                     else -> StudyBlock(b, tools, ReadingMark(lesson.id, chapter.start+i, "note"),lesson.title)
                 }
+                }
                 // Keep the footer in the last block so every scroll anchor maps to course content.
                 if (i == visible.lastIndex) {
                     Column(Modifier.padding(top=18.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                        Row(Modifier.fillMaxWidth().plate(if (complete) Mint else Yellow, 16, 3)
-                            .clickable { tools.toggleChapter(chapterId) }.padding(14.dp),
+                        Row(Modifier.fillMaxWidth().plate(when {
+                                complete -> Mint
+                                AppStyle == ForgeStyle.STUDIO -> Palette.cta
+                                AppStyle == ForgeStyle.PIXEL -> Palette.surfaceHigh
+                                else -> Yellow
+                            }, 16, 3)
+                            .clickable { vm.completeLearningChapter(lesson,chapter.start,chapter.name) }.padding(14.dp),
                             verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                            Icon(if (complete) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint=Ink)
+                            val tColor = when {
+                                complete -> if(AppStyle==ForgeStyle.PIXEL) Palette.secondaryInk else Ink
+                                AppStyle == ForgeStyle.STUDIO -> Palette.ctaInk
+                                else -> Ink
+                            }
+                            Icon(if (complete) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, tint=tColor)
                             Text(if (complete) "Chapter complete · Undo" else "Mark chapter complete",
-                                color=Ink, fontWeight=FontWeight.Bold)
+                                color=tColor, fontWeight=FontWeight.Bold)
                         }
                         if (section==chapters.lastIndex) {
                             TopicReviewLink(topic, nav)
@@ -207,19 +231,21 @@ internal fun chapters(blocks: List<Block>): List<Chapter> {
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             if (section>0) RoundAction(Icons.Outlined.ChevronLeft,"Previous section") { jump(chapters[section-1].start) }
             val following=chapters.getOrNull(section+1)
-            Row(Modifier.weight(1f).plate(Yellow,16,4).clickable {
+            Row(Modifier.weight(1f).plate(when(AppStyle) { ForgeStyle.CLASSIC -> Yellow; else -> Palette.cta },16,4).clickable {
                 when {
                     following!=null -> jump(following.start)
                     next!=null -> nav.navigate("article/${next.id}") { popUpTo(nav.currentDestination!!.id) { inclusive=true } }
                     else -> nav.topic(vm,topic.name)
                 }
             }.heightIn(min=52.dp).padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                val fg = if(AppStyle==ForgeStyle.CLASSIC) Ink else Palette.ctaInk
                 Column(Modifier.weight(1f)) {
-                    Label(when { following!=null -> "Next section"; next!=null -> "Next lesson"; else -> "Finish lesson" })
+                    Text(when { following!=null -> "Next section"; next!=null -> "Next lesson"; else -> "Finish lesson" }.uppercase(),
+                        color=fg.copy(alpha=0.78f), fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.sp)
                     Text(following?.name ?: next?.title ?: topic.name,fontSize=14.sp,lineHeight=20.sp,fontWeight=FontWeight.Bold,
-                        color=Ink,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        color=fg,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
-                Icon(Icons.Outlined.ArrowForward,null,tint=Ink)
+                Icon(Icons.Outlined.ArrowForward,null,tint=fg)
             }
         }
     }
@@ -293,41 +319,52 @@ private fun richText(text: String, palette: ForgeColors) = buildAnnotatedString 
 }
 
 @Composable internal fun StudyBlock(b: Block, tools: ReadingTools? = null, note: ReadingMark? = null, lessonTitle: String = "") {
+    val size = tools?.fontSize ?: DEFAULT_READING_SIZE
+    val gap = tools?.spacing ?: DEFAULT_READING_GAP
+    val bodyStyle = lessonBodyStyle(size, gap)
     when (b.type) {
         "section" -> Title(b.text,23,Modifier.padding(top=12.dp))
-        "heading" -> Title(b.text,18,Modifier.padding(top=6.dp))
+        "heading" -> LessonHeading(b.text,size,Modifier.padding(top=10.dp))
         "snippet" -> Snippet(b)
-        "table" -> StudyTable(b.rows)
+        "table" -> StudyTable(b.rows,size,gap)
         "figure" -> Graphic(b.text,b.label)
         "cost" -> Column(Modifier.fillMaxWidth().plate(if (b.text.startsWith("Time")) Mint else Lavender,16,3).padding(14.dp)) {
             Label(b.text.substringBefore(':'))
-            Text(b.text.substringAfter(':').trim(),Modifier.padding(top=5.dp),color=Ink)
+            Text(b.text.substringAfter(':').trim(),Modifier.padding(top=7.dp),color=Ink,style=bodyStyle)
         }
-        else -> Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        else -> Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             if (b.type=="point") {
-                if (b.label.isBlank()) Box(Modifier.padding(top=8.dp).size(8.dp).background(Ink,RoundedCornerShape(4.dp)))
-                else Box(Modifier.sizeIn(minWidth=27.dp,minHeight=27.dp).plate(Yellow,10),contentAlignment=Alignment.Center) {
-                    Text(b.label,color=Ink,fontWeight=FontWeight.Black,fontSize=13.sp)
+                if (b.label.isBlank()) Box(Modifier.width(22.dp),contentAlignment=Alignment.TopCenter) {
+                    Text("•",color=Muted,style=bodyStyle)
+                }
+                else Box(Modifier.widthIn(min=28.dp).heightIn(min=28.dp).plate(Yellow,9).padding(horizontal=5.dp,vertical=1.dp),
+                    contentAlignment=Alignment.Center) {
+                    Text(b.label,color=Ink,style=bodyStyle.copy(fontWeight=FontWeight.SemiBold))
                 }
             }
             val palette = Palette
             val text = remember(b.text,palette) { richText(b.text,palette) }
-            if (tools != null && note != null) ReadingParagraph(text, tools, note,lessonTitle)
-            else SelectionContainer { Text(text, color=Ink, fontSize=16.sp, lineHeight=25.sp) }
+            if (tools != null && note != null) ReadingParagraph(text, tools, note,lessonTitle,Modifier.weight(1f))
+            else Box(Modifier.weight(1f)) {
+                SelectionContainer { Text(text, color=Ink, style=bodyStyle) }
+            }
         }
     }
 }
 
-@Composable private fun StudyTable(rows: List<List<String>>) {
+@Composable private fun StudyTable(rows: List<List<String>>, size: Int, gap: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().plate(Paper)) {
         val columns = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
-        val cellWidth = maxOf(if (columns <= 3) 104.dp else 144.dp, maxWidth / columns)
+        val cellWidth = maxOf((if (columns <= 3) 112 else 152).dp * (size / DEFAULT_READING_SIZE.toFloat()), maxWidth / columns)
+        val palette = Palette
+        val cellStyle = lessonBodyStyle((size-1).coerceAtLeast(14),(gap-2).coerceAtLeast(5)).copy(fontFeatureSettings="tnum")
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             rows.forEachIndexed { i,row ->
                 Row(Modifier.height(IntrinsicSize.Min).background(if (i==0) Mint else Paper)) {
                     row.forEach { cell ->
-                        Text(cell,Modifier.width(cellWidth).fillMaxHeight().border(0.5.dp,Ink).padding(10.dp),
-                            color=Ink,fontSize=14.sp,lineHeight=20.sp,fontWeight=if (i==0) FontWeight.Bold else FontWeight.Normal)
+                        Text(remember(cell,palette) { richText(cell,palette) },
+                            Modifier.width(cellWidth).fillMaxHeight().border(0.5.dp,Outline).padding(12.dp),
+                            color=Ink,style=cellStyle,fontWeight=if (i==0) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
             }
@@ -347,7 +384,7 @@ private fun richText(text: String, palette: ForgeColors) = buildAnnotatedString 
         }
         SelectionContainer {
             Text(b.text,Modifier.horizontalScroll(rememberScrollState()).padding(bottom=16.dp),
-                fontSize=13.sp,lineHeight=20.sp,fontFamily=FontFamily.Monospace,color=DayColors.paper)
+                fontSize=14.sp,lineHeight=22.sp,fontFamily=FontFamily.Monospace,color=DayColors.paper)
         }
     }
 }

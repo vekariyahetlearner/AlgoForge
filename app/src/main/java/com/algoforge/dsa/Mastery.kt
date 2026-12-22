@@ -18,7 +18,11 @@ fun assessMastery(
     val relevant = attempts.filter { it.problemId in problemIds }
     val independentIds = relevant.filter { it.outcome == "SOLVED" && it.independentlySolved && !it.solutionViewed && !it.hintUsed }.map { it.problemId }.toSet()
     val independent = independentIds.size
-    val revisionSuccess = relevant.count { it.source == "REVISION" && it.outcome == "SOLVED" && it.independentlySolved && !it.solutionViewed && !it.hintUsed }
+    val revisionSuccess = relevant.groupBy { it.problemId }.values.sumOf { history ->
+        history.sortedBy { it.at }.zipWithNext().count { (prior,review) ->
+            prior.unassisted && review.unassisted && review.source=="REVISION" && review.at-prior.at>=LEARNING_DAY
+        }
+    }
     val relevantQuestionIds = questions.filter { it.primaryPatternId == patternId || it.primaryPatternId in patternIds }.map { it.id }.toSet()
     val recognition = challengeAttempts.filter { it.questionId in relevantQuestionIds }
     val correct = recognition.count { it.correct }

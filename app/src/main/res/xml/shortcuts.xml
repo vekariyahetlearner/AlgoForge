@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_continue"
+        android:shortcutLongLabel="@string/shortcut_continue_long">
+        <intent
+            android:action="com.algoforge.dsa.ACTION_SHORTCUT"
+            android:targetPackage="com.algoforge.dsa"
+            android:targetClass="com.algoforge.dsa.MainActivity">
+            <extra android:name="shortcut" android:value="continue" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="daily"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_daily"
+        android:shortcutLongLabel="@string/shortcut_daily_long">
+        <intent
+            android:action="com.algoforge.dsa.ACTION_SHORTCUT"
+            android:targetPackage="com.algoforge.dsa"
+            android:targetClass="com.algoforge.dsa.MainActivity">
+            <extra android:name="shortcut" android:value="daily" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="session"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_session"
+        android:shortcutLongLabel="@string/shortcut_session_long">
+        <intent
+            android:action="com.algoforge.dsa.ACTION_SHORTCUT"
+            android:targetPackage="com.algoforge.dsa"
+            android:targetClass="com.algoforge.dsa.MainActivity">
+            <extra android:name="shortcut" android:value="session" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="flashcards"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_flashcards"
+        android:shortcutLongLabel="@string/shortcut_flashcards_long">
+        <intent
+            android:action="com.algoforge.dsa.ACTION_SHORTCUT"
+            android:targetPackage="com.algoforge.dsa"
+            android:targetClass="com.algoforge.dsa.MainActivity">
+            <extra android:name="shortcut" android:value="flashcards" />
+        </intent>
+    </shortcut>
+</shortcuts>

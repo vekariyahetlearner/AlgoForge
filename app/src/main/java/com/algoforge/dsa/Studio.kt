@@ -23,18 +23,36 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 
 @Composable internal fun StudyTabs(options: List<String>, active: String, change: (String) -> Unit) {
-    val wide = LocalDensity.current.fontScale>1.15f || LocalConfiguration.current.screenWidthDp<365
-    Row(Modifier.padding(horizontal=14.dp,vertical=4.dp).fillMaxWidth().plate(Paper,17,3)
-        .then(if (wide) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-        .padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
+    val wide = LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 365
+    val railMod = when (AppStyle) {
+        ForgeStyle.CLASSIC -> Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().plate(Paper, 17, 3).padding(5.dp)
+        ForgeStyle.STUDIO -> Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp)).background(Palette.surfaceHigh).border(1.dp, Outline, RoundedCornerShape(10.dp)).padding(3.dp)
+        ForgeStyle.PIXEL -> Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp)).background(Palette.surfaceHigh).padding(4.dp)
+    }
+    Row(railMod.then(if (wide) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+        verticalAlignment = Alignment.CenterVertically) {
         options.forEach { label ->
-            val current = active==label
-            Box((if (wide) Modifier else Modifier.weight(if (label=="Problem" || label=="Explain") 1.21f else 1f))
-                .clip(RoundedCornerShape(12.dp)).then(if (current) Modifier.plate(DayColors.yellow,12) else Modifier)
-                .semantics { selected=current }.clickable { change(label) }.heightIn(min=42.dp)
-                .padding(horizontal=if (wide) 14.dp else 2.dp),contentAlignment=Alignment.Center) {
-                Text(label,color=if (current) DayColors.ink else Ink,fontSize=12.sp,
-                    lineHeight=18.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+            val current = active == label
+            val thumb = when {
+                !current -> Modifier
+                AppStyle == ForgeStyle.CLASSIC -> Modifier.plate(SelectionFill, 12)
+                AppStyle == ForgeStyle.STUDIO -> Modifier.clip(RoundedCornerShape(8.dp)).background(if (Night) androidx.compose.ui.graphics.Color(0xFF2E2E3B) else Paper)
+                else -> Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.cta)
+            }
+            val fg = when {
+                !current -> if (AppStyle == ForgeStyle.CLASSIC) Ink else Muted
+                AppStyle == ForgeStyle.CLASSIC -> AccentInk
+                AppStyle == ForgeStyle.STUDIO -> Ink
+                else -> Palette.ctaInk
+            }
+            Box((if (wide) Modifier else Modifier.weight(if (label == "Problem" || label == "Explain") 1.21f else 1f))
+                .then(thumb)
+                .semantics { selected = current }.clickable { change(label) }.heightIn(min = 42.dp)
+                .padding(horizontal = if (wide) 14.dp else 2.dp), contentAlignment = Alignment.Center) {
+                Text(label, color = fg, fontSize = 12.sp,
+                    lineHeight = 18.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center)
             }
         }
     }

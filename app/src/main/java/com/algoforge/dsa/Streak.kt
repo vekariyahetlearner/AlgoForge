@@ -1,5 +1,6 @@
 package com.algoforge.dsa
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -25,7 +26,16 @@ import java.time.format.DateTimeFormatter
 internal fun dayCount(days: Int) = if (days == 1) "1 day" else "$days days"
 
 @Composable internal fun FlameBadge() {
-    Canvas(Modifier.size(45.dp).plate(DayColors.yellow,14,3).padding(4.dp)) {
+    val bg = when (AppStyle) {
+        ForgeStyle.CLASSIC -> SelectionFill
+        ForgeStyle.STUDIO -> if (Night) Color(0xFF1F362D) else Color(0xFFDDF3E8)
+        ForgeStyle.PIXEL -> Palette.surfaceHigh
+    }
+    val boxMod = when (AppStyle) {
+        ForgeStyle.CLASSIC -> Modifier.size(45.dp).plate(bg, 14, 3).padding(4.dp)
+        else -> Modifier.size(44.dp).background(bg, androidx.compose.foundation.shape.RoundedCornerShape(if (AppStyle == ForgeStyle.PIXEL) 14.dp else 11.dp)).padding(5.dp)
+    }
+    Canvas(boxMod) {
         scale(size.width / 40f, pivot=Offset.Zero) {
             val flame = Path().apply {
                 moveTo(18f,2f)
@@ -61,10 +71,10 @@ internal fun dayCount(days: Int) = if (days == 1) "1 day" else "$days days"
                 contentDescription = "$day, " + if (done) "active" else "no activity"
             },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
                 Text(day.format(dayName),fontSize=11.sp,fontWeight=FontWeight.Black)
-                Box(Modifier.size(34.dp).plate(if (done) DayColors.yellow else if (current) Ink else Cream,12,if (current) 2 else 0),
+                Box(Modifier.size(34.dp).plate(if (done) SelectionFill else if (current) Ink else Cream,12,if (current) 2 else 0),
                     contentAlignment=Alignment.Center) {
-                    if (done) Icon(Icons.Outlined.Check,null,Modifier.size(20.dp),tint=DayColors.ink)
-                    else Text(day.dayOfMonth.toString(),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(current) Paper else Ink)
+                    if (done) Icon(Icons.Outlined.Check,null,Modifier.size(20.dp),tint=AccentInk)
+                    else Text(day.dayOfMonth.toString(),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(current) if(AppStyle==ForgeStyle.CLASSIC) Paper else Cream else Ink)
                 }
             }
         }

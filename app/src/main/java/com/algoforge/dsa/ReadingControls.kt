@@ -16,7 +16,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavHostController
 
@@ -28,11 +27,17 @@ import androidx.navigation.NavHostController
                 Title("Reading", 21, Modifier.weight(1f))
                 RoundAction(Icons.Outlined.Close, "Close", click = close)
             }
-            Text("Tap a paragraph to highlight sentences or write a note.", color = Ink,
-                fontSize = tools.fontSize.sp, lineHeight = (tools.fontSize + tools.spacing).sp)
+            Column(Modifier.fillMaxWidth().plate(Paper, 14).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Label("Source Sans 3")
+                LessonHeading("A little room to think", tools.fontSize)
+                Text("Read one idea at a time. Clear type and comfortable spacing help you follow the steps and understand the algorithm.",
+                    color = Ink, style = lessonBodyStyle(tools.fontSize, tools.spacing))
+            }
             ReadingStepper("Text size", tools.fontSize, 14..24) { tools.typography(it, tools.spacing) }
             ReadingStepper("Line gap", tools.spacing, 5..15) { tools.typography(tools.fontSize, it) }
-            TextButton({ tools.typography(16, 9) }) { Text("Restore defaults", color = Ink) }
+            Meta("Tap a paragraph in the lesson to highlight sentences or add a note.")
+            TextButton({ tools.typography(DEFAULT_READING_SIZE, DEFAULT_READING_GAP) }) { Text("Restore defaults", color = Ink) }
         }
     }
 }
@@ -50,7 +55,8 @@ import androidx.navigation.NavHostController
     }
 }
 
-@Composable internal fun ReadingParagraph(text: AnnotatedString, tools: ReadingTools, note: ReadingMark, lessonTitle: String) {
+@Composable internal fun ReadingParagraph(text: AnnotatedString, tools: ReadingTools, note: ReadingMark, lessonTitle: String,
+                                         modifier: Modifier = Modifier) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val ranges = remember(text) { readingSentences(text.text) }
     val marked = buildAnnotatedString {
@@ -60,12 +66,17 @@ import androidx.navigation.NavHostController
                 addStyle(SpanStyle(background = Yellow), range.first, range.last + 1)
         }
     }
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Highlight or add a note") { editing = true }) {
+    val bodyStyle = lessonBodyStyle(tools.fontSize, tools.spacing)
+    Column(modifier.fillMaxWidth().clickable(onClickLabel = "Highlight or add a note") { editing = true }) {
         SelectionContainer {
-            Text(marked, color = Ink, fontSize = tools.fontSize.sp, lineHeight = (tools.fontSize + tools.spacing).sp)
+            Text(marked, color = Ink, style = bodyStyle)
         }
         tools[note]?.let {
-            Text(it, Modifier.padding(top = 6.dp).fillMaxWidth().plate(Lavender, 10).padding(10.dp), color = Ink)
+            Column(Modifier.padding(top = 10.dp).fillMaxWidth().plate(Lavender, 12).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("Your note")
+                Text(it, color = Ink, style = bodyStyle)
+            }
         }
     }
     if (editing) {
@@ -92,7 +103,8 @@ import androidx.navigation.NavHostController
                         val selected = tools[key] != null
                         val sentence = text.text.substring(range)
                         Text(sentence, Modifier.fillMaxWidth().plate(if (selected) Yellow else Paper, 12)
-                            .clickable { tools.save(key, if (selected) null else sentence) }.padding(12.dp), color = Ink)
+                            .clickable { tools.save(key, if (selected) null else sentence) }.padding(12.dp),
+                            color = Ink, style = bodyStyle)
                     }
                     OutlinedTextField(draft, { draft = it }, Modifier.fillMaxWidth(),
                         label = { Text("Paragraph note") }, minLines = 2, maxLines = 6)

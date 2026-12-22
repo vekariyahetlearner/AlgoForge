@@ -30,7 +30,7 @@ internal fun Exercise.matches(q: String) = title.contains(q, true) || group.cont
 internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { it.uppercase() }
 
 @Composable internal fun ProblemRow(vm: AlgoViewModel, nav: NavHostController, p: Exercise, review: Boolean = false,
-                                    sequence: List<Exercise>) {
+                                    sequence: List<Exercise>, recommendationReason: String? = null) {
     val status = vm.statusOf(p.problemId)
     val saved = vm.bookmarks.any { it.problemId == p.problemId }
     val planned = vm.revisions.find { it.problemId == p.problemId && it.active }
@@ -47,7 +47,8 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
                 if (saved) Icon(Icons.Outlined.Bookmark, "Saved", Modifier.size(17.dp))
                 if (status=="SOLVED") Icon(Icons.Outlined.CheckCircle, "Solved", Modifier.size(19.dp), tint=Palette.success)
             }
-            Title(p.title, 16)
+            Title(p.title,16)
+            recommendationReason?.let { Meta(it) }
             val details = listOfNotNull(vm.manualStatus(p.problemId)?.takeIf { it=="ATTEMPTING" || it=="REVISIT" }?.pretty(),
                 if (planned != null) planned.plannedAt?.let { DateFormat.getDateInstance().format(Date(it)) } ?: "Planned" else null,
                 if (review && vm.notes.any { it.problemId == p.problemId && it.text.isNotBlank() }) "Notes" else null)
@@ -127,6 +128,17 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
             }
         }
         if (review && !pendingOnly) item {
+            val solvedTotal = all.count { vm.statusOf(it.problemId) == "SOLVED" }
+            ListLink("Solved flashcards",
+                if (solvedTotal == 0) "Solve a problem to unlock optimal C++17 cards"
+                else "$solvedTotal solved · Swipe & reveal optimal solution",
+                Icons.Outlined.Style, Yellow) { nav.navigate("flashcards") }
+        }
+        if (review && !pendingOnly) item {
+            ListLink("Ready to recall", "${vm.dueProblems().size} due · Short adaptive sessions",
+                Icons.Outlined.Replay, Mint) { nav.navigate("pending") }
+        }
+        if (review && !pendingOnly) item {
             ListLink("Saved reading", "${vm.readingTools.savedCount} highlights, notes and animations",
                 Icons.Outlined.AutoStories, Mint) { nav.navigate("savedReading") }
         }
@@ -198,54 +210,47 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
     }
 }
 
-@Composable internal fun Progress(vm: AlgoViewModel, nav: NavHostController) {
+internal fun progressSets(vm: AlgoViewModel, breakdown: String): List<Triple<String,List<Exercise>,String?>> = when (breakdown) {
+    "Phase" -> vm.phases.filter { it.number<8 }.map { phase ->
+        Triple(phase.name,vm.course.problems.filter { it.phase==phase.id },null)
+    }
+    "Pattern" -> vm.patterns.map { pattern ->
+        val keys = vm.patterns.filter { it.parentId==pattern.id }.map { it.id } + pattern.id
+        Triple(pattern.name,vm.course.problems.filter { it.pattern in keys },pattern.id)
+    }
+    else -> listOf("Easy","Medium","Hard").map { level ->
+        Triple(level,vm.course.problems.filter { it.level==level },null)
+    }
+}
+
+@Composable internal fun ProfileProgressSummary(vm: AlgoViewModel) {
     val solved = vm.solvedCount(vm.placements)
-    var breakdown by rememberSaveable { mutableStateOf("Phase") }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding=FeedPadding, verticalArrangement=FeedGap) {
-        item { Title("Progress") }
-        item {
-            ForgeCard(Pink) {
-                Label("Solved")
-                Title("$solved / ${vm.placements.size}",36,Modifier.padding(vertical=8.dp))
-                ProgressBar(solved, vm.placements.size)
-                Spacer(Modifier.height(12.dp))
-                Text("${vm.progress.count { it.status!="NOT_STARTED" }} attempted locally   •   ${vm.attempts.size} attempt" + if (vm.attempts.size==1) "" else "s", fontWeight=FontWeight.Bold)
-            }
+    val attempted = vm.progress.count { it.status != "NOT_STARTED" }
+    val recorded = vm.attempts.size
+    ForgeCard(if (AppStyle == ForgeStyle.CLASSIC) Pink else Paper) {
+        Label("YOUR PROBLEMSET")
+        Row(verticalAlignment = Alignment.Bottom) {
+            Title("$solved", 38, Modifier.padding(top = 6.dp))
+            Meta(" / ${vm.placements.size} solved", Modifier.padding(start = 6.dp, bottom = 5.dp))
         }
-        item {
-            ForgeCard(Paper) {
-                Title("Practice history",19)
-                listOf("Independent solves" to vm.attempts.count { it.outcome=="SOLVED" && it.independentlySolved && !it.solutionViewed && !it.hintUsed },
-                    "Revision attempts" to vm.attempts.count { it.source=="REVISION" },
-                    "Bookmarked problems" to vm.bookmarks.size).forEach { (label,n) ->
-                    Row(Modifier.padding(top=7.dp)) { Text(label,Modifier.weight(1f)); Text("$n",fontWeight=FontWeight.Bold) }
-                }
-                if (vm.questions.isNotEmpty()) ListLink("Pattern challenge",
-                    "${vm.challengeAttempts.count { it.correct }} of ${vm.challengeAttempts.size} correct",
-                    Icons.Outlined.Bolt, Coral) { nav.navigate("challenge") }
-            }
+        Spacer(Modifier.height(10.dp))
+        ProgressBar(solved, vm.placements.size, if (AppStyle == ForgeStyle.STUDIO) Palette.success else Mint)
+        Spacer(Modifier.height(10.dp))
+        Meta("$attempted attempted locally · $recorded recorded ${if (recorded == 1) "attempt" else "attempts"}")
+    }
+}
+
+@Composable internal fun ProfilePracticeHistory(vm: AlgoViewModel,nav: NavHostController) {
+    ForgeCard(Paper) {
+        Title("Practice history",19)
+        listOf("Independent solves" to vm.attempts.count { it.outcome=="SOLVED" && it.independentlySolved && !it.solutionViewed && !it.hintUsed },
+            "Revision attempts" to vm.attempts.count { it.source=="REVISION" },
+            "Bookmarked problems" to vm.bookmarks.size).forEach { (label,n) ->
+            Row(Modifier.padding(top=8.dp)) { Text(label,Modifier.weight(1f)); Text("$n",fontWeight=FontWeight.Bold) }
         }
-        item { Choices(listOf("Phase","Pattern","Level"),breakdown) { breakdown=it } }
-        val sets = when (breakdown) {
-            "Phase" -> vm.phases.filter { it.number<8 }.map { it.name to vm.course.problems.filter { p -> p.phase==it.id } }
-            "Pattern" -> vm.patterns.map { pattern ->
-                val keys = vm.patterns.filter { it.parentId==pattern.id }.map { it.id } + pattern.id
-                pattern.name to vm.course.problems.filter { it.pattern in keys }
-            }
-            else -> listOf("Easy","Medium","Hard").map { level -> level to vm.course.problems.filter { it.level==level } }
-        }
-        itemsIndexed(sets) { i,(name,set) ->
-            val count = set.count { vm.statusOf(it.problemId)=="SOLVED" }
-            Column(Modifier.fillMaxWidth().then(if (breakdown=="Pattern") Modifier.clickable { nav.navigate("pattern/${vm.patterns[i].id}") } else Modifier)
-                .padding(vertical=5.dp)) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(name, Modifier.weight(1f), fontWeight=FontWeight.Bold)
-                    Meta("$count / ${set.size}")
-                }
-                Spacer(Modifier.height(6.dp))
-                ProgressBar(count,set.size,Swatches[i%Swatches.size])
-            }
-        }
+        if (vm.questions.isNotEmpty()) ListLink("Pattern challenge",
+            "${vm.challengeAttempts.count { it.correct }} of ${vm.challengeAttempts.size} correct",
+            Icons.Outlined.Bolt, Coral) { nav.navigate("challenge") }
     }
 }
 
@@ -255,7 +260,7 @@ internal fun String.pretty() = lowercase().replace('_',' ').replaceFirstChar { i
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportBackup) }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restoreUri = it }
     if (restoreUri != null) AlertDialog(onDismissRequest = { restoreUri = null }, title = { Text("Restore backup?") },
-        text = { Text("This merges attempts and may replace progress, notes and bookmarks for matching problems.") },
+        text = { Text("Attempts will be merged. Matching progress, notes, bookmarks and revisions may be replaced. Full backups also replace reading data, sessions and settings, including reminders.") },
         confirmButton = { TextButton({ restoreUri?.let(vm::restoreBackup); restoreUri = null }) { Text("Restore") } },
         dismissButton = { TextButton({ restoreUri = null }) { Text("Cancel") } })
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {

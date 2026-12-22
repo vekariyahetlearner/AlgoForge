@@ -73,7 +73,7 @@ class CatalogImportTest {
 
         val backup = File.createTempFile("algoforge-test", ".json")
         repo.exportBackup(Uri.fromFile(backup))
-        assertEquals(1, JSONObject(backup.readText()).getInt("schemaVersion"))
+        assertEquals(2, JSONObject(backup.readText()).getInt("schemaVersion"))
         repo.restoreBackup(Uri.fromFile(backup))
         assertEquals(before, repo.dao.attempts().first().size)
         backup.delete()

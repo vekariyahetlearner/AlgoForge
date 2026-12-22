@@ -17,12 +17,26 @@ class ReadingTools(app: Application) {
     val savedCount get() = marks.size
     internal val saved get() = marks.toMap()
 
-    var fontSize by mutableIntStateOf(prefs.getInt("font", 16))
+    var fontSize by mutableIntStateOf(prefs.getInt("font", DEFAULT_READING_SIZE).coerceIn(14, 24))
         private set
-    var spacing by mutableIntStateOf(prefs.getInt("spacing", 9))
+    var spacing by mutableIntStateOf(prefs.getInt("spacing", DEFAULT_READING_GAP).coerceIn(5, 15))
         private set
 
     init {
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith("done/") && value is Long) completions[key.removePrefix("done/")] = value
+            val parts = key.split('/')
+            if (parts.size == 4 && value is String) {
+                marks[ReadingMark(parts[1], parts[2].toInt(), parts[0], parts[3].toInt())] = value
+            }
+        }
+    }
+
+    internal fun reloadFromPrefs() {
+        completions.clear()
+        marks.clear()
+        fontSize = prefs.getInt("font", DEFAULT_READING_SIZE).coerceIn(14, 24)
+        spacing = prefs.getInt("spacing", DEFAULT_READING_GAP).coerceIn(5, 15)
         prefs.all.forEach { (key, value) ->
             if (key.startsWith("done/") && value is Long) completions[key.removePrefix("done/")] = value
             val parts = key.split('/')

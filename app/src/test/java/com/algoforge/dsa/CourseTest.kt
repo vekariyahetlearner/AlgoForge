@@ -93,6 +93,9 @@ class CourseTest {
             assertTrue(problem.title,approaches.all { it.steps.isNotEmpty() })
             assertTrue(problem.title,approaches.all { it.code.isNotEmpty() || problem.number==454 && "Naive" in it.title })
             assertTrue(problem.title,approaches.isNotEmpty())
+            val preferred = approaches[approaches.preferredCodeIndex()]
+            assertTrue(problem.title, preferred.code.any { it.label == "C++" && it.text.isNotBlank() })
+            if (approaches.any { it.title.contains("Optimal", ignoreCase = true) }) assertTrue(problem.title, preferred.title.contains("Optimal", ignoreCase = true))
             val code = approaches.flatMap { it.blocks }.filter { it.type=="solution" }
             assertTrue(problem.title,code.isNotEmpty())
             assertTrue(code.all { it.label=="C++" && "public:" in it.text })

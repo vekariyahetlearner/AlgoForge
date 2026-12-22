@@ -1,0 +1,10 @@
+<resources>
+    <string name="shortcut_continue">Continue</string>
+    <string name="shortcut_continue_long">Continue learning</string>
+    <string name="shortcut_daily">Daily challenge</string>
+    <string name="shortcut_daily_long">Open daily challenge</string>
+    <string name="shortcut_session">Session</string>
+    <string name="shortcut_session_long">Start guided session</string>
+    <string name="shortcut_flashcards">Flashcards</string>
+    <string name="shortcut_flashcards_long">Solved flashcards</string>
+</resources>

@@ -45,18 +45,25 @@ internal fun List<Block>.approaches(): List<Approach> {
     }
 }
 
+// Some lessons finish with an alternative after the author's optimal solution.
+internal fun List<Approach>.preferredCodeIndex(): Int {
+    val optimal = indexOfLast { it.code.isNotEmpty() && it.title.contains("Optimal", ignoreCase = true) }
+    return if (optimal >= 0) optimal else indexOfLast { it.code.isNotEmpty() }
+}
+
 @Composable internal fun ProblemDetailScreen(vm: AlgoViewModel, nav: NavHostController, p: Exercise, review: Boolean, resume: Boolean = false) {
     val blocks = lessonBlocks(p.id) ?: return Loading()
     val statement = requireNotNull(blocks.last().statement)
     val approaches = remember(blocks) { blocks.approaches() }
     val prefs = vm.sessions
     val id = p.id
-    val tabs = listOf("Problem","Explain","Steps","C++","Notes")
-    val initial = remember(id) { if (resume) prefs.getString("$id/tab", null)?.takeIf { it in tabs } else null }
+    val tabs = listOf("Problem","Walkthrough","Code")
+    val initial = remember(id) { if (resume) problemTab(prefs.getString("$id/tab", null)) else null }
     val method = remember(id) { if (resume) prefs.getInt("$id/method",-1) else -1 }
     var selected by rememberSaveable { mutableIntStateOf(method.takeIf { it in approaches.indices }
-        ?: approaches.indexOfLast { it.code.isNotEmpty() }) }
+        ?: approaches.preferredCodeIndex()) }
     var current by rememberSaveable { mutableStateOf(initial ?: "Problem") }
+    var showNotes by rememberSaveable { mutableStateOf(resume && prefs.getString("$id/tab",null)=="Notes") }
     var showStatus by rememberSaveable { mutableStateOf(false) }
     var viewed by rememberSaveable { mutableStateOf(resume && prefs.getBoolean("$id/viewed",false)) }
     var hinted by rememberSaveable { mutableStateOf(resume && prefs.getBoolean("$id/hinted",false)) }
@@ -70,19 +77,26 @@ internal fun List<Block>.approaches(): List<Approach> {
     val context = LocalContext.current
     LaunchedEffect(p.id) { vm.opened("problem/${p.id}") }
     if (showStatus) LogAttempt(vm,p,review,viewed,hinted) { showStatus=false }
+    if (showNotes) ProblemNotesSheet(vm,p) { showNotes=false }
     val approach = approaches[selected]
     fun switch(tab: String) {
-        if (tab=="C++" && approach.code.isEmpty()) selected=approaches.indexOfLast { it.code.isNotEmpty() }
-        if (tab in listOf("Explain","Steps","C++")) viewed=true
+        if (tab=="Code" && approach.code.isEmpty()) selected=approaches.preferredCodeIndex()
+        if (tab in listOf("Walkthrough","Code")) viewed=true
         current=tab
     }
     Column(Modifier.fillMaxSize()) {
         ProblemBar(vm,nav,p,review, {
-            val method = approach.takeIf { it.code.isNotEmpty() } ?: approaches.last { it.code.isNotEmpty() }
+            hinted=true
+            val method = approach.takeIf { it.code.isNotEmpty() } ?: approaches[approaches.preferredCodeIndex()]
             problemHelp(p,statement,method,example)
         }) { showStatus=true }
-        StudyTabs(tabs,current,::switch)
-        val methodTab = current in listOf("Explain","Steps","C++")
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { StudyTabs(tabs,current,::switch) }
+            IconButton({ showNotes=true },Modifier.padding(end=12.dp)) {
+                Icon(Icons.Outlined.EditNote,"My problem notes",tint=Ink)
+            }
+        }
+        val methodTab = current in listOf("Walkthrough","Code")
         val stateKey = if (methodTab) "$current-$selected" else current
         LaunchedEffect(current,selected,viewed,hinted,example,hints) {
             prefs.edit().putString("$id/tab",current).putInt("$id/method",selected)
@@ -93,8 +107,12 @@ internal fun List<Block>.approaches(): List<Approach> {
         holder.SaveableStateProvider(stateKey) {
             val restore = initial == current && (!methodTab || method == selected)
             val key = "$id/$stateKey"
-            val list = rememberLazyListState(if (restore) prefs.getInt("$key/item",0) else 0,
-                if (restore) prefs.getInt("$key/offset",0) else 0)
+            val oldTab=prefs.getString("$id/tab",null)
+            val oldKey=if (current=="Code") "$id/C++-$selected" else "$id/Explain-$selected"
+            val legacy=oldTab in setOf("C++","Explain") && !prefs.contains("$key/item")
+            val scrollKey=if(legacy) oldKey else key
+            val list = rememberLazyListState(if (restore) prefs.getInt("$scrollKey/item",0) else 0,
+                if (restore) prefs.getInt("$scrollKey/offset",0) else 0)
             fun saveScroll() {
                 prefs.edit().putInt("$key/item",list.firstVisibleItemIndex)
                     .putInt("$key/offset",list.firstVisibleItemScrollOffset).apply()
@@ -113,9 +131,11 @@ internal fun List<Block>.approaches(): List<Approach> {
                     }
                     if (p.leetCodeSlug in vm.leetCode.solvedSlugs) Chip("Accepted on LeetCode", Mint)
                     Title(p.title,26,Modifier.padding(top=9.dp))
+                    val evidence=recallEvidence(vm.attempts.filter { it.problemId==p.problemId })
+                    if (evidence.label!="Not assessed") Meta("Practice · ${evidence.label}",Modifier.padding(top=8.dp))
                 }
                 if (methodTab) item {
-                    MethodPicker(approaches,selected,current=="C++") { selected=it }
+                    MethodPicker(approaches,selected,current=="Code") { selected=it }
                 }
                 when (current) {
                     "Problem" -> {
@@ -148,8 +168,7 @@ internal fun List<Block>.approaches(): List<Approach> {
                             StudyLink(p.topic,"Lessons and practice",Icons.Outlined.MenuBook) { nav.topic(vm,p.topic) }
                         }
                     }
-                    "Notes" -> item { Notes(vm,p) }
-                    "Explain" -> {
+                    "Walkthrough" -> {
                         item { Label("Intuition") }
                         items(approach.explanation) { StudyBlock(it) }
                         item {
@@ -160,19 +179,18 @@ internal fun List<Block>.approaches(): List<Approach> {
                                 blocks.drop(1).takeWhile { it.type!="section" }.forEach { StudyBlock(it) }
                             }
                         }
-                        items(approach.costs) { StudyBlock(it) }
-                    }
-                    "Steps" -> {
+                        if (approach.steps.isNotEmpty()) item { LessonHeading("Step by step") }
                         if (p.number==1 && selected==1) item { RunningCounter() }
                         item { Label("Walkthrough  /  ${approach.steps.size} steps") }
                         itemsIndexed(approach.steps) { i,step ->
                             StepRow(i+1,step.text)
                         }
+                        items(approach.costs) { StudyBlock(it) }
                         if (approach.code.isNotEmpty()) item {
-                            StudyLink("View C++ solution",approach.title.substringAfter(": "),Icons.Outlined.Code) { switch("C++") }
+                            StudyLink("View C++ solution",approach.title.substringAfter(": "),Icons.Outlined.Code) { switch("Code") }
                         }
                     }
-                    "C++" -> {
+                    "Code" -> {
                         items(approach.code) { code ->
                             CompositionLocalProvider(LocalContentColor provides Ink) {
                                 RayCodeViewer(code.text,"solution.cpp",vm.codeSettings,vm::updateCodeSettings)
@@ -324,6 +342,21 @@ internal fun List<Block>.approaches(): List<Approach> {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun ProblemNotesSheet(vm: AlgoViewModel,p: Exercise,close: () -> Unit) {
+    ModalBottomSheet(onDismissRequest=close,containerColor=Cream,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=28.dp),
+            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Title("Problem notes",22,Modifier.weight(1f))
+                IconButton(close) { Icon(Icons.Outlined.Close,"Close notes",tint=Ink) }
+            }
+            Meta(p.title)
+            Notes(vm,p)
+        }
+    }
+}
+
 @Composable private fun LogAttempt(vm: AlgoViewModel, p: Exercise, review: Boolean, viewed: Boolean, hinted: Boolean, close: () -> Unit) {
     val planned = vm.revisions.any { it.active && it.problemId==p.problemId }
     Dialog(close) {
@@ -333,7 +366,6 @@ internal fun List<Block>.approaches(): List<Approach> {
             Meta(p.title)
             fun log(status: String, solo: Boolean=false) {
                 vm.updateStatus(p.problemId,status,if (review) "REVISION" else "PRACTICE",solo,viewed || status=="SOLVED" && !solo && !hinted, hintUsed=hinted)
-                if (review && status=="SOLVED" && planned) vm.planRevision(p.problemId,false)
                 close()
             }
             if (!viewed && !hinted) ListLink("Solved independently",null,Icons.Outlined.Check,Mint) { log("SOLVED",true) }
@@ -341,9 +373,10 @@ internal fun List<Block>.approaches(): List<Approach> {
             if (viewed || hinted) Meta("You used a hint or viewed a solution during this attempt.")
             ListLink("Still trying",null,Icons.Outlined.Schedule,Yellow) { log("ATTEMPTING") }
             ListLink("Revisit",null,Icons.Outlined.Replay,Coral) { log("REVISIT") }
+            Meta("Recorded attempts schedule recall checks automatically when enabled in Settings.")
             HorizontalDivider()
-            ListLink(if (planned) "Remove revision plan" else "Plan a revision","Keep current status",Icons.Outlined.Event,Lavender) {
-                vm.planRevision(p.problemId,!planned); close()
+            ListLink(if (planned) "Pause revision" else "Review tomorrow","Keep your practice status",Icons.Outlined.Event,Lavender) {
+                vm.planRevision(p.problemId,!planned,if(planned) null else System.currentTimeMillis()+LEARNING_DAY); close()
             }
             if (vm.statusOf(p.problemId)!="NOT_STARTED") TextButton({ log("NOT_STARTED") }) { Text("Reset status") }
             TextButton(close) { Text("Cancel") }

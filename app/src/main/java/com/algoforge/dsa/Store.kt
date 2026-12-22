@@ -87,6 +87,7 @@ data class ImportLedgerEntity(@PrimaryKey val sourceHash: String, val importedAt
     @Upsert suspend fun upsertBookmark(item: BookmarkEntity)
     @Query("DELETE FROM bookmark WHERE problemId = :problemId") suspend fun removeBookmark(problemId: String)
     @Upsert suspend fun upsertNote(item: UserNoteEntity)
+    @Query("DELETE FROM revision_plan WHERE problemId = :problemId") suspend fun removeRevision(problemId: String)
     @Upsert suspend fun upsertRevision(item: RevisionPlanEntity)
     @Insert suspend fun insertChallengeAttempt(item: ChallengeAttemptEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun importChallengeAttempts(items: List<ChallengeAttemptEntity>)
@@ -162,6 +163,8 @@ class AlgoRepository(private val context: Context, private val db: AlgoDatabase)
         val now = System.currentTimeMillis()
         db.withTransaction {
             dao.upsertProgress(ProgressEntity(problemId, status, now))
+            if (source == "REVISION") dao.removeRevision(problemId)
+            if (status == "NOT_STARTED") dao.upsertRevision(RevisionPlanEntity(problemId,null,false))
             if (status != "NOT_STARTED") dao.insertAttempt(AttemptEntity(UUID.randomUUID().toString(), problemId, now, status, source, null, hintUsed, solutionViewed, independent, null, notes))
         }
     }
@@ -172,22 +175,80 @@ class AlgoRepository(private val context: Context, private val db: AlgoDatabase)
         dao.insertChallengeAttempt(ChallengeAttemptEntity(UUID.randomUUID().toString(), questionId, selectedPatternId, correct, responseMs, System.currentTimeMillis(), true))
     }
 
+    private fun encodePrefsMap(prefsName: String): JSONObject {
+        val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        val out = JSONObject()
+        prefs.all.forEach { (k, v) ->
+            val entry = JSONObject()
+            when (v) {
+                is Boolean -> entry.put("t", "b").put("v", v)
+                is Int -> entry.put("t", "i").put("v", v)
+                is Long -> entry.put("t", "l").put("v", v)
+                is Float -> entry.put("t", "f").put("v", v.toDouble())
+                is String -> entry.put("t", "s").put("v", v)
+                is Set<*> -> entry.put("t", "ss").put("v", JSONArray(v.filterIsInstance<String>()))
+                else -> return@forEach
+            }
+            out.put(k, entry)
+        }
+        return out
+    }
+
+    private fun restorePrefsMap(prefsName: String, obj: JSONObject?) {
+        obj ?: return
+        val editor = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit()
+        obj.keys().forEach { k ->
+            val entry = obj.optJSONObject(k) ?: return@forEach
+            when (entry.optString("t")) {
+                "b" -> editor.putBoolean(k, entry.getBoolean("v"))
+                "i" -> editor.putInt(k, entry.getInt("v"))
+                "l" -> editor.putLong(k, entry.getLong("v"))
+                "f" -> editor.putFloat(k, entry.getDouble("v").toFloat())
+                "s" -> editor.putString(k, entry.getString("v"))
+                "ss" -> {
+                    val arr = entry.getJSONArray("v")
+                    editor.putStringSet(k, (0 until arr.length()).map { arr.getString(it) }.toSet())
+                }
+            }
+        }
+        editor.apply()
+    }
+
     suspend fun exportBackup(uri: Uri) = withContext(Dispatchers.IO) {
         fun array(items: List<JSONObject>) = JSONArray().apply { items.forEach { put(it) } }
-        val root = JSONObject().put("schemaVersion", 1).put("exportedAt", System.currentTimeMillis())
+        val root = JSONObject().put("schemaVersion", 2).put("exportedAt", System.currentTimeMillis())
         root.put("progress", array(dao.progress().first().map { JSONObject().put("problemId", it.problemId).put("status", it.status).put("updatedAt", it.updatedAt) }))
         root.put("attempts", array(dao.attempts().first().map { JSONObject().put("id", it.id).put("problemId", it.problemId).put("at", it.at).put("outcome", it.outcome).put("source", it.source).put("durationMinutes", it.durationMinutes).put("hintUsed", it.hintUsed).put("solutionViewed", it.solutionViewed).put("independentlySolved", it.independentlySolved).put("confidence", it.confidence).put("notes", it.notes) }))
         root.put("bookmarks", array(dao.bookmarks().first().map { JSONObject().put("problemId", it.problemId).put("at", it.at) }))
         root.put("notes", array(dao.notes().first().map { JSONObject().put("problemId", it.problemId).put("text", it.text).put("updatedAt", it.updatedAt) }))
         root.put("revisions", array(dao.revisions().first().map { JSONObject().put("problemId", it.problemId).put("plannedAt", it.plannedAt).put("active", it.active) }))
         root.put("challengeAttempts", array(dao.challengeAttempts().first().map { JSONObject().put("id", it.id).put("questionId", it.questionId).put("selectedPatternId", it.selectedPatternId).put("correct", it.correct).put("responseMs", it.responseMs).put("at", it.at).put("explanationViewed", it.explanationViewed) }))
+        val codeSettings = CodeViewerPrefsStore(context).settings.first()
+        val state = JSONObject()
+            .put("course", encodePrefsMap("course"))
+            .put("reading_tools", encodePrefsMap("reading_tools"))
+            .put("study_sessions", encodePrefsMap("study_sessions"))
+            .put("topic_reviews_v1", encodePrefsMap("topic_reviews_v1"))
+            .put("learning_v1", encodePrefsMap("learning_v1"))
+            .put("reminders_v1", encodePrefsMap("reminders_v1"))
+            .put("code_viewer", JSONObject()
+                .put("themeId", codeSettings.themeId)
+                .put("isDark", codeSettings.isDark)
+                .put("showLineNumbers", codeSettings.showLineNumbers)
+                .put("lineHighlightingEnabled", codeSettings.lineHighlightingEnabled)
+                .put("showFrameBackground", codeSettings.showFrameBackground)
+                .put("padding", codeSettings.padding.name)
+                .put("chrome", codeSettings.chrome.name)
+                .put("fontSizeSp", codeSettings.fontSizeSp.toDouble()))
+        root.put("state", state)
         context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(root.toString(2)) } ?: error("Could not open backup destination")
     }
 
-    suspend fun restoreBackup(uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun restoreBackup(uri: Uri): Int = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Could not read backup")
         val root = JSONObject(text)
-        require(root.getInt("schemaVersion") == 1) { "Unsupported backup version" }
+        val version = root.getInt("schemaVersion")
+        require(version == 1 || version == 2) { "Unsupported backup version" }
         fun items(key: String): List<JSONObject> = root.getJSONArray(key).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         val progress = items("progress").map { ProgressEntity(it.getString("problemId"), it.getString("status"), it.getLong("updatedAt")) }
         val attempts = items("attempts").map { AttemptEntity(it.getString("id"), it.getString("problemId"), it.getLong("at"), it.getString("outcome"), it.getString("source"), if (it.isNull("durationMinutes")) null else it.getInt("durationMinutes"), it.getBoolean("hintUsed"), it.getBoolean("solutionViewed"), it.getBoolean("independentlySolved"), if (it.isNull("confidence")) null else it.getInt("confidence"), it.getString("notes")) }
@@ -209,5 +270,27 @@ class AlgoRepository(private val context: Context, private val db: AlgoDatabase)
             revisions.forEach { dao.upsertRevision(it) }
             dao.importChallengeAttempts(challenges)
         }
+        if (version == 2) {
+            root.optJSONObject("state")?.let { state ->
+                listOf("course", "reading_tools", "study_sessions", "topic_reviews_v1", "learning_v1", "reminders_v1").forEach { name ->
+                    restorePrefsMap(name, state.optJSONObject(name))
+                }
+                state.optJSONObject("code_viewer")?.let { cv ->
+                    CodeViewerPrefsStore(context).update { cur ->
+                        cur.copy(
+                            themeId = cv.optString("themeId", cur.themeId),
+                            isDark = cv.optBoolean("isDark", cur.isDark),
+                            showLineNumbers = cv.optBoolean("showLineNumbers", cur.showLineNumbers),
+                            lineHighlightingEnabled = cv.optBoolean("lineHighlightingEnabled", cur.lineHighlightingEnabled),
+                            showFrameBackground = cv.optBoolean("showFrameBackground", cur.showFrameBackground),
+                            padding = CodeFramePadding.entries.firstOrNull { it.name == cv.optString("padding") } ?: cur.padding,
+                            chrome = CodeWindowChrome.entries.firstOrNull { it.name == cv.optString("chrome") } ?: cur.chrome,
+                            fontSizeSp = cv.optDouble("fontSizeSp", cur.fontSizeSp.toDouble()).toFloat().coerceIn(11f, 18f)
+                        )
+                    }
+                }
+            }
+        }
+        version
     }
 }

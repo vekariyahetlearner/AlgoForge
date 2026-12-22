@@ -12,8 +12,8 @@ android {
         applicationId = "com.algoforge.dsa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.3.2"
+        versionCode = 20
+        versionName = "0.5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes { release { isMinifyEnabled = false } }
