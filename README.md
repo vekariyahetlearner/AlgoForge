@@ -1,105 +1,221 @@
 <div align="center">
-  <img src="docs/brand/algoforge.png" width="92" alt="AlgoForge knot">
+  <img src="docs/brand/algoforge.png" width="96" alt="AlgoForge logo">
   <h1>AlgoForge</h1>
-  <p><strong>Learn algorithms offline. Watch each step, solve it in C++, and review it later.</strong></p>
+  <p><strong>Learn algorithms offline. Watch every step, study verified C++17 solutions, and practice in a unified Desktop &amp; Android workspace.</strong></p>
+
   <p>
-    <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/vekariyahetlearner/AlgoForge?style=flat-square&amp;color=ffd33c&amp;labelColor=191919"></a>
-    <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-9ee4cb?style=flat-square&amp;labelColor=191919">
-    <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-c9bbff?style=flat-square&amp;labelColor=191919">
-    <a href="LICENSE"><img alt="App code under MIT" src="https://img.shields.io/badge/App%20code-MIT-ffad95?style=flat-square&amp;labelColor=191919"></a>
+    <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/tag/desktop-v0.5.10"><img alt="Desktop release" src="https://img.shields.io/badge/Desktop-v0.5.10-ffd33c?style=for-the-badge&amp;labelColor=18181b"></a>
+    <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/latest"><img alt="Android release" src="https://img.shields.io/github/v/release/vekariyahetlearner/AlgoForge?style=for-the-badge&amp;color=9ee4cb&amp;labelColor=18181b&amp;label=Android"></a>
+    <a href="https://github.com/vekariyahetlearner/AlgoForge/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/vekariyahetlearner/AlgoForge/ci.yml?style=for-the-badge&amp;label=CI&amp;labelColor=18181b"></a>
+    <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-c9bbff?style=for-the-badge&amp;labelColor=18181b"></a>
   </p>
-  <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/AlgoForge.apk"><img src="docs/brand/download-apk.svg" alt="Download the latest signed Android APK" width="214"></a>
-  <p>One universal APK · 117 MB · No account required</p>
+
   <p>
-    <a href="#install-or-update">Installation</a> &nbsp;·&nbsp;
-    <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/latest">Release notes</a> &nbsp;·&nbsp;
-    <a href="#build-from-source">Build from source</a> &nbsp;·&nbsp;
-    <a href="https://github.com/vekariyahetlearner/AlgoForge/issues">Report a bug</a>
+    <img alt="Platforms" src="https://img.shields.io/badge/Platforms-Linux%20x64%20%7C%20Android%208.0%2B-f4f4f5?style=flat-square&amp;labelColor=18181b">
+    <img alt="Stack" src="https://img.shields.io/badge/Kotlin%202.0-Compose%20Multiplatform%20%2B%20JCEF-ffad95?style=flat-square&amp;labelColor=18181b">
+    <img alt="Offline First" src="https://img.shields.io/badge/Offline%20Course-100%25%20Bundled-9ee4cb?style=flat-square&amp;labelColor=18181b">
+  </p>
+
+  <p>
+    <a href="#install-or-update"><strong>Install (Linux &amp; Android)</strong></a> &nbsp;·&nbsp;
+    <a href="#desktop-workspace">Desktop Features</a> &nbsp;·&nbsp;
+    <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+    <a href="#build-from-source">Build from Source</a> &nbsp;·&nbsp;
+    <a href="https://github.com/vekariyahetlearner/AlgoForge/issues">Report Issue</a>
   </p>
 </div>
 
+---
+
+## Course & Library at a Glance
+
+| Bundled Offline Library | Desktop PC App (Linux x64) | Android App (8.0+) | Themes & Study Tools |
+| :---: | :---: | :---: | :---: |
+| **110** Structured Lessons | Embedded **Chromium** Split Browser | Universal Signed APK (`117 MB`) | **Classic**, **Studio**, **Pixel** |
+| **186** Visual Animations | **Multi-Google Account Center** | Automatic Release Updates | Highlighting, Notes & Bookmarks |
+| **600** Curated Problems | 3-Column Documentation Reader | Spaced-Repetition Flashcards | JSON Backup & Restore (`v1`/`v2`) |
+| **1,567** C++17 Solutions | Keyboard Shortcuts (`Ctrl+B`, `Ctrl+K`) | LeetCode Activity Heatmap | Clean Comment-Free Code Copy |
+
+---
+
+## Screenshots
+
+### Desktop App (Linux PC)
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/desktop/workspace.png" alt="Desktop Today Workspace" /><br/>
+      <sub><b>Today Workspace</b> — Streak, daily challenge &amp; quick tools</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/desktop/lesson-reader.png" alt="Desktop 3-Column Lesson Reader" /><br/>
+      <sub><b>3-Column Reader</b> — Searchable TOC, code blocks &amp; inspector</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/desktop/account-center.png" alt="Split Browser and Google Account Center" /><br/>
+      <sub><b>Split Browser &amp; Google Accounts</b> — Switch accounts across apps</sub>
+    </td>
+  </tr>
+</table>
+
+### Android App
+
 <p align="center">
-  <img src="docs/screenshots/v053/learn.png" width="31%" alt="Study path organized into phases and sections">
-  <img src="docs/screenshots/v053/animation.png" width="31%" alt="Hash lookup animation with playback controls and a step-by-step explanation">
-  <img src="docs/screenshots/v053/code.png" width="31%" alt="Scrollable C++17 solution with line numbers and syntax highlighting">
+  <img src="docs/screenshots/v053/learn.png" width="30%" alt="Study path organized into phases and sections" />
+  <img src="docs/screenshots/v053/animation.png" width="30%" alt="Step-by-step animation player" />
+  <img src="docs/screenshots/v053/code.png" width="30%" alt="C++17 syntax highlighted code viewer" />
 </p>
 
-## What's inside
+---
 
-| Lessons | Animations | Practice problems | C++17 solutions |
-|:---:|:---:|:---:|:---:|
-| **110** | **186** | **600** | **1,567** |
+## Desktop Workspace
 
-- **Today** picks up where you left off. Start a guided session, tackle a daily challenge, or revisit a problem that's due.
-- **Learn** pairs chapters with diagrams and interactive slides. Scrub through an algorithm, zoom in, bookmark an animation, or add a note to a paragraph. Finish a topic with a recap and quiz.
-- **Problems** lets you filter by topic, pattern, difficulty and status. Compare approaches, reveal hints and scroll through C++ directly on the problem page. Copy the complete formatted solution without comments.
-- **Review** turns solved problems into swipeable flashcards. Recall the pattern, reveal the solution, and schedule another attempt. Automatic reviews adapt to your attempt history.
-- **Profile** tracks your streak, weekly goals and activity. Connect LeetCode to see contest ratings and matched solves, or share a progress card.
+AlgoForge Desktop wraps the entire offline course alongside a persistent **JCEF Chromium split browser** built specifically for problem solving:
 
-Choose **Classic**, **Studio** or **Pixel** in Settings. Each theme remembers its appearance mode. Adjust reading size, line spacing and code colors separately.
+- **Unified Split Browser (`Ctrl+B`):** Open LeetCode, ChatGPT, YouTube, or any web page side-by-side with your lesson or problem workspace—drag the divider to resize, open multiple tabs, and close the last tab to dismiss the browser cleanly.
+- **Multi-Google Account Center:** Add multiple Google accounts (Personal, Study, Work) once via Chromium (`AddSession`)—they remain signed in across restarts. Switch or sign in directly to **YouTube**, **ChatGPT**, and **LeetCode** with whichever Google account you choose.
+- **One-Click Integrations:** Send lesson/problem context directly to **ChatGPT** (in a non-clipped native dialog), launch **YouTube** algorithm walkthroughs, and auto-sync **LeetCode** submissions directly from your browser session.
+- **Built for Widescreen Monitors:** 3-column continuous documentation reader with searchable chapter TOC, 2-column problem + solution split layout, command search (`Ctrl+K`), and `Alt+Left` / sidebar navigation.
 
-## Install or update
+---
 
-1. [Download AlgoForge.apk](https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/AlgoForge.apk) on an Android 8.0 or newer device. The course and all 2,827 animation frames are included.
-2. Wait for the download to finish, then open **AlgoForge.apk** from Downloads. If Android asks, allow installation from the app you used to open the file.
-3. Tap **Install** or **Update**. You can turn off that source permission afterward.
+## Install or Update
 
-**Already using a GitHub release?** Update in place to keep your data. Find future versions under **Settings → Check for updates** or on the [releases page](https://github.com/vekariyahetlearner/AlgoForge/releases).
+### Linux Desktop (`desktop-v0.5.10`)
 
-<details>
-<summary><strong>Android says “App not installed”</strong></summary>
+Choose either the **one-command installer** (recommended for Debian/Ubuntu/Mint—upgrades existing versions in place cleanly without GNOME App Center bugs) or the **zero-install portable archive** (works on any Linux distro).
 
-- Check that you downloaded the APK, have space for installation, and are using the same or a newer version. If the download was interrupted, download it again from [GitHub Releases](https://github.com/vekariyahetlearner/AlgoForge/releases/latest).
-- If the device is managed, your organization may restrict installations. Follow the device policy.
-- A debug build or a build from another distributor may use a different signing key. Android blocks an in-place update when the keys differ. Check work profiles and cloned apps for another installation.
-- **Back up before uninstalling anything.** In Settings, export the JSON backup and verify that the file is saved outside the app. Older backups may contain only practice data. Uninstalling erases local data that your backup does not cover.
+#### Option 1 — Ubuntu / Debian / Linux Mint (Recommended Safe Installer)
 
-If installation still fails, [open an issue](https://github.com/vekariyahetlearner/AlgoForge/issues/new) with the Android version, device model, previous AlgoForge version and exact error. Keep backups and account information private.
-
-</details>
-
-<details>
-<summary><strong>Verify the download</strong></summary>
-
-Download [SHA256SUMS.txt](https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/SHA256SUMS.txt) into the same folder as the APK. On Linux, run `sha256sum -c SHA256SUMS.txt`. On Windows, compare `Get-FileHash .\AlgoForge.apk -Algorithm SHA256` with the published value.
-
-The official signing certificate has this SHA-256 fingerprint.
-
-```text
-cd76c42e4c4ffd122255f06626e2452f6ff3e3b865a62ce011f4e4eb8f7b97dd
+```bash
+curl -fsSL https://raw.githubusercontent.com/vekariyahetlearner/AlgoForge/main/tools/install-linux.sh | bash
 ```
 
+Or download [`algoforge_0.5.10-1_amd64.deb`](https://github.com/vekariyahetlearner/AlgoForge/releases/download/desktop-v0.5.10/algoforge_0.5.10-1_amd64.deb) manually and install/upgrade safely in terminal:
+
+```bash
+sudo dpkg -i ~/Downloads/algoforge_0.5.10-1_amd64.deb || sudo apt-get install -f -y
+```
+
+#### Option 2 — Portable Archive (Any Linux Distro, No `sudo` Required)
+
+1. Download [`AlgoForge-0.5.10-linux-amd64.tar.gz`](https://github.com/vekariyahetlearner/AlgoForge/releases/download/desktop-v0.5.10/AlgoForge-0.5.10-linux-amd64.tar.gz).
+2. Extract and run:
+   ```bash
+   tar -xzf AlgoForge-0.5.10-linux-amd64.tar.gz
+   ./AlgoForge/bin/AlgoForge
+   ```
+
+<details>
+<summary><strong>Troubleshooting Linux installation (“App Center says Already installed” / dependency errors)</strong></summary>
+
+- **Ubuntu App Center says “Already installed” or refuses to update `.deb`:** Ubuntu 24.04+'s Snap App Center often fails to upgrade local `.deb` files by double-clicking. Run the one-line installer or `sudo dpkg -i` command above—it upgrades in place cleanly and preserves all local database progress, settings, and signed-in browser sessions.
+- **Ubuntu 22.04 / Debian 12 dependency compatibility:** Our `.deb` uses dual library fallbacks (`libasound2t64 | libasound2`, `libglib2.0-0t64 | libglib2.0-0`, `libpng16-16t64 | libpng16-16`) so it installs on both legacy and newer LTS releases.
+- **Launching from terminal:** Once installed via `.deb`, launch from your desktop application menu or run `algoforge` in any terminal.
+- **Verify download checksums:** Download [`SHA256SUMS.txt`](https://github.com/vekariyahetlearner/AlgoForge/releases/download/desktop-v0.5.10/SHA256SUMS.txt) and run `sha256sum -c --ignore-missing SHA256SUMS.txt`.
+
 </details>
 
-## Offline use and privacy
+---
 
-Lessons, animations, quizzes, practice and local progress work offline. The app checks GitHub for new releases when connected. Android handles installation after you choose to update.
+### Android (`v0.5.3`)
 
-- **LeetCode** is optional. Signing in syncs profile statistics, submission activity and matched solves. Only matches among the 600 course problems count toward course progress. Sync runs roughly hourly when Android permits and on return from a LeetCode link. Submission days use UTC.
-- **ChatGPT** is optional. Preview and edit a prompt based on the current lesson, slide or problem before opening the official ChatGPT Android app. AlgoForge leaves sending the message to you.
-- **Backups** include practice records, annotations, quiz progress, sessions and settings. Keep the JSON private. Sign in to LeetCode again on a new device. Older practice backups can still be imported.
+<p>
+  <a href="https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/AlgoForge.apk">
+    <img src="docs/brand/download-apk.svg" alt="Download the latest signed Android APK" width="214">
+  </a>
+</p>
 
-## Build from source
+1. Download [`AlgoForge.apk`](https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/AlgoForge.apk) (`117 MB`, universal APK for Android 8.0 / API 26+).
+2. Open **AlgoForge.apk** from Downloads and allow installation from that source if prompted.
+3. Tap **Install** or **Update** (updating an official GitHub release in place preserves all study progress).
 
-Use **JDK 17**, **Android SDK 35** and the included Gradle wrapper. The generated course assets are in the repository.
+<details>
+<summary><strong>Troubleshooting Android (“App not installed” / verification)</strong></summary>
 
-```sh
+- **Different signing key:** Android rejects in-place upgrades when an existing installation was signed with a debug key or a different certificate. Verify checksums below, or export a JSON backup in **Settings → Backup** before uninstalling an incompatible debug build.
+- **Official Android release certificate SHA-256:**
+  ```text
+  cd76c42e4c4ffd122255f06626e2452f6ff3e3b865a62ce011f4e4eb8f7b97dd
+  ```
+- **Verify APK integrity:** Download [`SHA256SUMS.txt`](https://github.com/vekariyahetlearner/AlgoForge/releases/latest/download/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt` (Linux) or `Get-FileHash .\AlgoForge.apk -Algorithm SHA256` (Windows PowerShell).
+
+</details>
+
+---
+
+## Core Study Modules
+
+| Module | What it does |
+| :--- | :--- |
+| **Today** | Resumes your active lesson or session, surfaces a daily coding challenge, and highlights due spaced-repetition items. |
+| **Learn** | Interactive chapters paired with vector diagrams, scannable animations, highlighting, notes, and topic recap quizzes. |
+| **Problems** | Browse all 600 problems by phase, pattern, difficulty, or status with multiple approaches, hints, complexity breakdowns, and C++17 code. |
+| **Review** | Pattern recognition quizzes and swipeable flashcards driven by adaptive spaced repetition from your attempt history. |
+| **Profile & Accounts** | Tracks streaks, weekly goals, LeetCode activity heatmap, progress card PNG export, and Multi-Google Browser Accounts. |
+
+---
+
+## Privacy & Offline First
+
+- **100% offline course core:** All 110 lessons, 2,827 animation frames, quizzes, 600 problems, and 1,567 C++17 solutions are bundled inside the app.
+- **Local data storage:** Progress, bookmarks, highlights, and notes stay locally on your device (`algoforge.db` / Room SQLite) with full JSON v1/v2 export & restore.
+- **Optional external services:**
+  - **LeetCode Sync:** Connects only if you sign in or link a public username to sync stats and matched solves.
+  - **In-App Chromium / Google Account Center (Desktop):** Persists browser sessions locally (`jcef-cache/profile`); no credentials leave your local Chromium profile.
+  - **Update Checks:** Checks GitHub Releases (`UpdateChecker`) only for official releases—Android checks signed `.apk` releases while Desktop checks `desktop-v*` releases independently.
+
+---
+
+## Build from Source
+
+Requires **JDK 17** and **Android SDK 35** (for the Android module). All generated course assets are already committed.
+
+```bash
 git clone --depth 1 https://github.com/vekariyahetlearner/AlgoForge.git
 cd AlgoForge
+```
+
+### Build & Test Desktop (Linux / Compose Multiplatform)
+
+```bash
+./gradlew :desktop:test :desktop:packageDeb :desktop:packagePortableTar
+bash tools/verify_desktop_release.sh \
+  desktop/build/compose/binaries/main/deb/algoforge_*.deb \
+  desktop/build/compose/binaries/main/AlgoForge-*.tar.gz
+```
+
+Outputs are written to `desktop/build/compose/binaries/main/`.
+
+### Build & Test Android
+
+```bash
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-On Windows, use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Use an emulator or a separate device for development because debug and public builds have different signatures.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Do not install a debug APK over a signed release APK on your personal device (use an emulator or separate test device).
 
 <details>
-<summary><strong>Contributing and release checks</strong></summary>
+<summary><strong>Project layout & release verification scripts</strong></summary>
 
-- Start with the [navigation guide](NAVIGATION_SPEC.md), [Kotlin sources](app/src/main/java/com/algoforge/dsa) and [tests](app/src/test/java/com/algoforge/dsa). Include reproduction steps for bugs and screenshots for visual changes.
-- When changing bundled solutions, run `python3 tools/content_compiler/build_clipboard.py` with Pygments and clang-format 21, then `python3 tools/content_compiler/check_clipboard.py` with g++ installed. Include the regenerated clipboard data. Online judge acceptance has not been verified for every solution.
-- For a release, run `./gradlew :app:testReleaseUnitTest :app:assembleRelease`. Sign the release APK outside the repository. With Android Build Tools 35.0.0 and `ANDROID_HOME` set, run `tools/verify_release.sh previous.apk candidate.apk` against the previous public release. Test both a fresh install and an in-place upgrade before publishing.
+```text
+AlgoForge/
+├── app/                     # Android Jetpack Compose app (Kotlin + Room + Material 3)
+├── desktop/                 # Compose Multiplatform Desktop app (JCEF Chromium + SQLite)
+├── docs/                    # Brand assets and Desktop / Android showcase screenshots
+├── tools/
+│   ├── install-linux.sh     # Safe Debian/Ubuntu/Mint installer & upgrader
+│   ├── verify_desktop_release.sh  # Checks .deb scripts, cross-distro Depends & tarball
+│   ├── verify_release.sh    # Verifies Android release APK signing cert, ABIs & alignment
+│   └── content_compiler/    # Content & C++ formatting verification scripts
+└── .github/workflows/ci.yml # Automated Android + Desktop CI checks
+```
 
 </details>
 
+---
+
 ## License
 
-The original application code is available under the [MIT License](LICENSE). The bundled course, problem statements, slides, fonts and third-party components have separate terms. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Application source code is licensed under the [MIT License](LICENSE). Bundled educational content, problem statements, animations, bundled fonts, and third-party libraries (including Compose Multiplatform and JCEF Chromium) retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
