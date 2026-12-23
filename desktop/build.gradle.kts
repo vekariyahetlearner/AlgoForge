@@ -214,15 +214,21 @@ tasks.matching { it.name == "packageDeb" }.configureEach {
             require(unpack == 0) { "dpkg-deb -R failed with exit code $unpack" }
 
             val controlFile = File(stageDir, "DEBIAN/control")
-            val controlText = controlFile.readText()
+            val dualDeps = listOf(
+                "libasound2t64" to "libasound2",
+                "libglib2.0-0t64" to "libglib2.0-0",
+                "libpng16-16t64" to "libpng16-16",
+            )
+            var controlText = controlFile.readText()
                 .replace(Regex("""Maintainer:.*"""), "Maintainer: AlgoForge <https://github.com/vekariyahetlearner/AlgoForge>")
-                .replace("libasound2t64", "libasound2t64 | libasound2")
-                .replace("libglib2.0-0t64", "libglib2.0-0t64 | libglib2.0-0")
-                .replace("libpng16-16t64", "libpng16-16t64 | libpng16-16")
                 .let { text ->
                     if (text.contains("Replaces:")) text
                     else text.replace("Provides: algoforge", "Provides: algoforge\nReplaces: algoforge")
                 }
+            dualDeps.forEach { (t64, legacy) ->
+                val tokenRegex = Regex("""(?<![|\w.-])(?:${Regex.escape(t64)}|${Regex.escape(legacy)})(?![\w.-])""")
+                controlText = controlText.replace(tokenRegex, "$t64 | $legacy")
+            }
             controlFile.writeText(controlText)
 
             val postinstFile = File(stageDir, "DEBIAN/postinst")

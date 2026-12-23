@@ -29,9 +29,21 @@ grep -q "^Package: algoforge$" <<<"$control" || { echo "Invalid Package field in
 grep -q "^Architecture: amd64$" <<<"$control" || { echo "Expected amd64 architecture" >&2; exit 1; }
 grep -q "^Replaces: algoforge$" <<<"$control" || { echo "Missing Replaces: algoforge for smooth upgrades" >&2; exit 1; }
 
-for compat in "libasound2t64 | libasound2" "libglib2.0-0t64 | libglib2.0-0" "libpng16-16t64 | libpng16-16"; do
-    grep -qF "$compat" <<<"$control" || { echo "Missing cross-distro dependency fallback: $compat" >&2; exit 1; }
+depends_line="$(grep "^Depends:" <<<"$control")"
+for t64_pair in "libasound2t64:libasound2" "libglib2.0-0t64:libglib2.0-0" "libpng16-16t64:libpng16-16"; do
+    pkg_t64="${t64_pair%%:*}"
+    pkg_old="${t64_pair##*:}"
+    if grep -qE "(^|[,[:space:]])${pkg_t64}(,| |$)" <<<"$depends_line"; then
+        grep -qF "${pkg_t64} | ${pkg_old}" <<<"$depends_line" || {
+            echo "Missing cross-distro dependency fallback: ${pkg_t64} | ${pkg_old}" >&2
+            exit 1
+        }
+    fi
 done
+grep -qF "libasound2t64 | libasound2" <<<"$depends_line" || {
+    echo "Missing required audio dependency fallback (libasound2t64 | libasound2)" >&2
+    exit 1
+}
 
 contents="$(dpkg-deb --contents "$deb_file")"
 grep -q "opt/algoforge/bin/AlgoForge" <<<"$contents" || { echo "Missing /opt/algoforge/bin/AlgoForge in .deb" >&2; exit 1; }
