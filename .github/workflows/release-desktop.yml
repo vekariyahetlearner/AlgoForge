@@ -1,0 +1,111 @@
+name: Release Desktop
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Desktop release tag (e.g. desktop-v0.5.10)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-desktop:
+    name: Build, Verify & Publish Linux Desktop Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install Linux desktop runtime and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev fakeroot libasound2t64 libgl1 libx11-6 libxext6 libxi6 libxrender1 libxtst6 xdg-utils
+
+      - name: Build Desktop tests, hardened .deb, and portable tarball
+        run: ./gradlew :desktop:test :desktop:packageDeb :desktop:packagePortableTar --no-daemon
+
+      - name: Verify release package integrity and prepare checksums
+        id: pkg
+        run: |
+          DEB_PATH=$(ls desktop/build/compose/binaries/main/deb/algoforge_*.deb | head -n 1)
+          TAR_PATH=$(ls desktop/build/compose/binaries/main/AlgoForge-*.tar.gz | head -n 1)
+          bash tools/verify_desktop_release.sh "$DEB_PATH" "$TAR_PATH"
+
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG_NAME="${{ inputs.tag }}"
+          fi
+          mkdir -p release-stage
+          cp "$DEB_PATH" "$TAR_PATH" tools/install-linux.sh release-stage/
+          (
+            cd release-stage
+            sha256sum "$(basename "$DEB_PATH")" "$(basename "$TAR_PATH")" install-linux.sh > SHA256SUMS.txt
+          )
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
+          echo "deb=$(basename "$DEB_PATH")" >> "$GITHUB_OUTPUT"
+          echo "tar=$(basename "$TAR_PATH")" >> "$GITHUB_OUTPUT"
+
+      - name: Create and publish GitHub Release (keep Android release as Latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          VERSION="${{ steps.pkg.outputs.version }}"
+          DEB_FILE="${{ steps.pkg.outputs.deb }}"
+          TAR_FILE="${{ steps.pkg.outputs.tar }}"
+
+          cat > release-stage/NOTES.md <<EOF
+          ## AlgoForge ${VERSION} for Linux Desktop
+
+          Desktop PC release bundling the full offline AlgoForge DSA curriculum with the embedded Chromium split browser, Multi-Google Account Center, and cross-distro Linux installers.
+
+          > **Looking for Android?** The latest signed Android APK release remains at [\`v0.5.3\`](https://github.com/vekariyahetlearner/AlgoForge/releases/tag/v0.5.3) (\`Latest\`).
+
+          ### Install or Update on Linux
+          \`\`\`bash
+          curl -fsSL https://raw.githubusercontent.com/vekariyahetlearner/AlgoForge/main/tools/install-linux.sh | bash
+          \`\`\`
+          Or manually:
+          \`\`\`bash
+          sudo dpkg -i ${DEB_FILE} || sudo apt-get install -f -y
+          \`\`\`
+          Or portable (no \`sudo\` required, any Linux distro):
+          \`\`\`bash
+          tar -xzf ${TAR_FILE} && ./AlgoForge/bin/AlgoForge
+          \`\`\`
+          EOF
+
+          gh release delete "$TAG" --yes >/dev/null 2>&1 || true
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            gh release create "$TAG" \
+              "release-stage/${DEB_FILE}" \
+              "release-stage/${TAR_FILE}" \
+              "release-stage/install-linux.sh" \
+              "release-stage/SHA256SUMS.txt" \
+              --target "${GITHUB_SHA}" \
+              --latest=false \
+              --title "AlgoForge ${VERSION} for Linux Desktop" \
+              --notes-file release-stage/NOTES.md
+          else
+            gh release create "$TAG" \
+              "release-stage/${DEB_FILE}" \
+              "release-stage/${TAR_FILE}" \
+              "release-stage/install-linux.sh" \
+              "release-stage/SHA256SUMS.txt" \
+              --verify-tag \
+              --latest=false \
+              --title "AlgoForge ${VERSION} for Linux Desktop" \
+              --notes-file release-stage/NOTES.md
+          fi

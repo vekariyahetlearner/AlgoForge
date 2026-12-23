@@ -19,24 +19,47 @@ if [[ "$ARCH" != "amd64" ]]; then
     exit 1
 fi
 
+download_file() {
+    local url="$1" dest="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fSL --retry 3 --retry-delay 2 "$url" -o "$dest"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$dest" "$url"
+    else
+        echo "Please install curl or wget first." >&2
+        exit 1
+    fi
+}
+
+run_sudo() {
+    if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+        "$@"
+    elif [[ -r /dev/tty ]]; then
+        sudo "$@" < /dev/tty
+    else
+        sudo "$@"
+    fi
+}
+
 WORK_DIR="$(mktemp -d /tmp/algoforge-install.XXXXXX)"
 chmod 755 "$WORK_DIR"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 echo "Downloading ${DEB_NAME} from release ${TAG}..."
-curl -fsSL "${BASE_URL}/${DEB_NAME}" -o "${WORK_DIR}/${DEB_NAME}"
-curl -fsSL "${BASE_URL}/SHA256SUMS.txt" -o "${WORK_DIR}/SHA256SUMS.txt"
+download_file "${BASE_URL}/${DEB_NAME}" "${WORK_DIR}/${DEB_NAME}"
+download_file "${BASE_URL}/SHA256SUMS.txt" "${WORK_DIR}/SHA256SUMS.txt"
+chmod 644 "${WORK_DIR}/${DEB_NAME}" "${WORK_DIR}/SHA256SUMS.txt"
 
 (
     cd "$WORK_DIR"
     grep " ${DEB_NAME}\$" SHA256SUMS.txt | sha256sum -c -
 )
 
-echo "Installing AlgoForge ${VERSION} (keeps your existing progress, bookmarks, and browser sessions)..."
-sudo apt-get update -qq || true
-if ! sudo apt-get install -y --reinstall "${WORK_DIR}/${DEB_NAME}"; then
-    sudo dpkg -i "${WORK_DIR}/${DEB_NAME}" || true
-    sudo apt-get install -f -y
+echo "Installing AlgoForge ${VERSION} (preserves your progress, bookmarks, and browser sessions)..."
+run_sudo apt-get update -qq || true
+if ! run_sudo apt-get install -y --reinstall "${WORK_DIR}/${DEB_NAME}"; then
+    run_sudo dpkg -i "${WORK_DIR}/${DEB_NAME}" || true
+    run_sudo apt-get install -f -y
 fi
 
 echo "AlgoForge Desktop ${VERSION} installed successfully. Launch from your App Menu or run: algoforge"
